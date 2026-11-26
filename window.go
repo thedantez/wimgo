@@ -695,6 +695,8 @@ func (b *BrowserWindow) SetProxy(proxyURI, exceptions string) {
 func init() {
 	runtime.LockOSThread()
 	//os.Setenv("WEBKIT_DISABLE_DMABUF_RENDERER", "1")	// off video render
+	os.Setenv("WEBKIT_SKIA_ENABLE_CPU_RENDERER", "1") // cpu takes piece of job on pages
+	os.Setenv("WEBKIT_SKIA_CPU_PAINTING_THREADS", "1")
 }
 
 // func for viewing source
