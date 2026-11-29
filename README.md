@@ -71,6 +71,7 @@ All variables (w/out bindings) can be used via:
 | `+` | `zoom_in` | zoom in |
 | `=` | `reset_zoom` | reset zoom |
 | `f` | `hints` | show hints |
+| `F` | `hints_new_tab` | show hints & open in new tab |
 | `J` | `tab_next` | goto next tab (goto right) |
 | `K` | `tab_prev` | goto previous tab (goto left) |
 | `d` | `tab_close` | close active tab |
@@ -80,6 +81,7 @@ All variables (w/out bindings) can be used via:
 | `n` | `search_next` | next in search mode |
 | `N` | `search_prev` | previous in search mode |
 | `yy` | `yank` | yank current uri/url |
+| `yf` | `hints_yank` | yank url in hints mode |
 | `o` | - | open command prompt w/ `:open` |
 | `;` | - | open clean command prompt |
 | `i` | - | switch to Insert mode |

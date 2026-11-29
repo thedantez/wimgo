@@ -78,7 +78,11 @@ func processNormalChord(buf string) (done bool, pending bool) {
 	case "scroll_bottom":
 		appWindow.ScrollToBottom()
 	case "hints":
-		StartHints()
+		StartHints(HintActionClick)
+	case "hints_new_tab":
+		StartHints(HintActionNewTab)
+	case "hints_yank":
+		StartHints(HintActionYank)
 	case "soft_reload":
 		hasPrefix := buf[0] >= '0' && buf[0] <= '9'
 		if hasPrefix {

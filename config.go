@@ -50,6 +50,7 @@ func DefaultKeyBindings() map[string]string{
 		"K":	"tab_prev",
 		"d":	"tab_close",
 		"f":	"hints",
+		"F":	"hints_new_tab",
 		"+":	"zoom_in",
 		//"zi":	"zoom_in",
 		"-":	"zoom_out",
@@ -62,6 +63,7 @@ func DefaultKeyBindings() map[string]string{
 		"n":	"search_next",
 		"N":	"search_prev",
 		"yy": 	"yank",
+		"yf":	"hints_yank",
 	}
 }
 

@@ -134,15 +134,6 @@ void on_notify_title(WebKitWebView *web_view, GParamSpec *pspec, gpointer user_d
     if (title && !g_str_has_prefix(title, "__wimgo_hint_")) {
         UpdateTabState(web_view, (char*)title, 0, 0);
     }
-
-    if (g_strcmp0(title, "__wimgo_hint_done__") == 0) {
-        FinishHintAction(0); // 0 = ModeNormal
-        return;
-    }
-    if (g_strcmp0(title, "__wimgo_hint_insert__") == 0) {
-        FinishHintAction(1); // 1 = ModeInsert
-        return;
-    }
 }
 
 void on_cmd_activate(GtkEntry *entry,
@@ -309,4 +300,47 @@ void search_clear(WebKitWebView *web_view) {
 void copy_to_clipboard(const char *text) {
     GtkClipboard *cb = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
     gtk_clipboard_set_text(cb, text, -1);
+}
+
+// func for hints
+extern void OnHintsFetched(char *json_str);
+
+static void on_hints_evaluated(GObject *source_object, GAsyncResult *res, gpointer user_data) {
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_evaluate_javascript_finish(
+            WEBKIT_WEB_VIEW(source_object), res, &error
+            );
+
+    if (error != NULL) {
+        g_warning("hints JS evaluation failed: %s", error->message);
+        g_error_free(error);
+        OnHintsFetched((char*)"[]");
+        return;
+    }
+
+    if (value != NULL && jsc_value_is_string(value)) {
+        gchar *str = jsc_value_to_string(value);
+        OnHintsFetched(str);
+        g_free(str);
+    } else {
+        OnHintsFetched((char*)"[]");
+    }
+
+    if (value != NULL) {
+        g_object_unref(value);
+    }
+}
+
+void fetch_page_hints(WebKitWebView *web_view, const char *js_code) {
+    if (!web_view || !js_code) return;
+    webkit_web_view_evaluate_javascript(
+            web_view,
+            js_code,
+            -1,
+            NULL,
+            NULL,
+            NULL,
+            on_hints_evaluated,
+            NULL
+            );
 }

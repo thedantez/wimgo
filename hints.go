@@ -1,85 +1,189 @@
 package main
 
 /*
-#include <gtk/gtk.h>
+#cgo pkg-config: gtk+-3.0 webkit2gtk-4.1
+#include "callbacks.h"
 */
 import "C"
 
 import (
 	_ "embed"
 	"fmt"
+	"encoding/json"
+	"strings"
+	"unsafe"
 )
 
 //go:embed hints.js
 var hintsJS string
 
-var hintBuffer string
+type HintAction int
 
-//export ResetHintsState
-func ResetHintsState() {
-	if currentMode == ModeHints {
-		ExitHints()
-	}
+const (
+	HintActionClick HintAction = iota
+	HintActionNewTab
+	HintActionYank
+	HintActionDownload
+)
+
+type HintItem struct {
+	ID		int		`json:"id"`
+	X		int		`json:"x"`
+	Y		int		`json:"y"`
+	Href	string	`json:"href"`
+	IsInput	bool	`json:"isInput"`
+	Key		string	`json:"key"`
 }
 
-//export FinishHintAction
-func FinishHintAction(targetMode C.int) {
-	hintBuffer = ""
-	if int(targetMode) == 1 {
-		currentMode = ModeInsert
-		if appWindow != nil {
-			appWindow.SetStatus("[INSERT] ")
-		}
-	} else {
-		currentMode = ModeNormal
-		if appWindow != nil {
-			appWindow.SetStatus("[NORMAL] ")
+var (
+	activeHints			[]HintItem
+	hintBuffer			string
+	currentHintAction	HintAction
+)
+
+const hintAlphabet = "asdfghjkl"
+
+func generatePrefixFreeKeys(count int) []string {
+	if count <= 0 {
+		return nil
+	}
+	keys := []string{""}
+	for len(keys) < count {
+		base := keys[0]
+		keys = keys[1:]
+		for i := 0; i < len(hintAlphabet); i++ {
+			keys = append(keys, base+string(hintAlphabet[i]))
 		}
 	}
+	return keys[:count]
 }
 
-func StartHints() {
+func StartHints(action HintAction) {
 	if appWindow == nil {
 		return
 	}
 
-	hintBuffer = ""
-	currentMode = ModeHints
-	appWindow.SetStatus("[HINTS] ")
+	view := appWindow.ActiveWebView()
+	if view == nil {
+		return
+	}
 
-	// Один атомарный вызов: инициализирует __wimgoHints и сразу внутри вызывает .show()
-	appWindow.RunJS(hintsJS)
+	activeHints = nil
+	hintBuffer = ""
+	currentHintAction = action
+	currentMode = ModeHints
+
+	switch action {
+	case HintActionNewTab:
+		appWindow.SetStatus("[HINTS:TAB] ")
+	case HintActionYank:
+		appWindow.SetStatus("[HINTS:YANK] ")
+	default:
+		appWindow.SetStatus("[HINTS] ")
+	}
+
+	cScript := C.CString(hintsJS)
+	defer C.free(unsafe.Pointer(cScript))
+	C.fetch_page_hints(view, cScript)
+}
+
+//export OnHintsFetched
+func OnHintsFetched(cJSON *C.char) {
+	if currentMode != ModeHints || appWindow == nil {
+		return
+	}
+
+	rawJSON := C.GoString(cJSON)
+	var items []HintItem
+	if err := json.Unmarshal([]byte(rawJSON), &items); err != nil || len(items) == 0 {
+		ExitHints()
+		return
+	}
+
+	keys := generatePrefixFreeKeys(len(items))
+	for i := range items {
+		items[i].Key = keys[i]
+	}
+	activeHints = items
+
+	payload, _ := json.Marshal(activeHints)
+	appWindow.RunJS(fmt.Sprintf("window.__wimgoRenderHints && window.__wimgoRenderHints(%s);", string(payload)))
 }
 
 func ProcessHintKey(char rune) {
-	if appWindow == nil {
+	if appWindow == nil || len(activeHints) == 0 {
 		return
 	}
 
 	hintBuffer += string(char)
-	appWindow.SetStatus("[HINTS] " + hintBuffer + " ")
+	prefixLabel := "[HINTS] "
+	if currentHintAction == HintActionNewTab {
+		prefixLabel = "[HINTS:TAB] "
+	} else if currentHintAction == HintActionYank {
+		prefixLabel = "[HINTS:YANK] "
+	}
+	appWindow.SetStatus(prefixLabel + hintBuffer + " ")
 
-	jsCmd := fmt.Sprintf(`
-	(function() {
-		if (!window.__wimgoHints) {
-			document.title = '__wimgo_hint_done__';
-			return;
+	var matched []HintItem
+	for _, h := range activeHints {
+		if strings.HasPrefix(h.Key, hintBuffer) {
+			matched = append(matched, h)
 		}
-		var res = window.__wimgoHints.filter('%s');
-		if (res === 'click:insert') {
-			document.title = '__wimgo_hint_insert__';
-		} else if (res === 'click:normal' || res === 'nomatch') {
-			document.title = '__wimgo_hint_done__';
-		}
-	})();
-	`, hintBuffer)
+	}
 
-	appWindow.RunJS(jsCmd)
+	if len(matched) == 0 {
+		ExitHints()
+		return
+	}
+
+	if len(matched) == 1 && matched[0].Key == hintBuffer {
+		target := matched[0]
+		action := currentHintAction
+		ExitHints()
+		executeHintTarget(target, action)
+		return
+	}
+
+	appWindow.RunJS(fmt.Sprintf("window.__wimgoFilterBadges && window.__wimgoFilterBadges('%s');", hintBuffer))
 }
+
+func executeHintTarget(target HintItem, action HintAction) {
+	if appWindow == nil {
+		return
+	}
+
+	switch action {
+	case HintActionNewTab:
+		if target.Href != "" {
+			appWindow.NewTab(target.Href)
+			return
+		}
+	case HintActionYank:
+		if target.Href != "" {
+			appWindow.CopyToClipboard(target.Href)
+			return
+		}
+	}
+
+	jsClick := fmt.Sprintf(`(function() {
+		var el = document.querySelector('[data-wimgo-id="%d"]');
+		if (el) {
+			el.focus();
+			el.click();
+		}
+	})();`, target.ID)
+	appWindow.RunJS(jsClick)
+
+	if target.IsInput {
+		currentMode = ModeInsert
+		appWindow.SetStatus("[INSERT] ")
+	}
+}
+
 
 func ExitHints() {
 	if appWindow != nil {
-		appWindow.RunJS("window.__wimgoHints && window.__wimgoHints.clear();")
+		appWindow.RunJS("window.__wimgoClearHints && window.__wimgoClearHints();")
 		appWindow.SetStatus("[NORMAL] ")
 	}
 	hintBuffer = ""
