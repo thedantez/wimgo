@@ -279,6 +279,7 @@ void set_context_proxy(const char *proxy_uri, const char *ignore_hosts) {
     }
 }
 
+// funcs for search
 void search_text(WebKitWebView *web_view, const char *text, gboolean backwards) {
     if (!web_view || !text) return;
     WebKitFindController *fc = webkit_web_view_get_find_controller(web_view);
@@ -302,4 +303,10 @@ void search_prev(WebKitWebView *web_view) {
 void search_clear(WebKitWebView *web_view) {
     if (!web_view) return;
     webkit_find_controller_search_finish(webkit_web_view_get_find_controller(web_view));
+}
+
+// funcs for yank
+void copy_to_clipboard(const char *text) {
+    GtkClipboard *cb = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+    gtk_clipboard_set_text(cb, text, -1);
 }

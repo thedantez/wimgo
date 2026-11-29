@@ -65,4 +65,6 @@ void search_next(WebKitWebView *web_view);
 void search_prev(WebKitWebView *web_view);
 void search_clear(WebKitWebView *web_view);
 
+void copy_to_clipboard(const char *text);
+
 #endif

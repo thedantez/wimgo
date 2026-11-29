@@ -79,6 +79,7 @@ All variables (w/out bindings) can be used via:
 | `gO` | `gO` | open command prompt w/ `:open -t <current uri>` |
 | `n` | `search_next` | next in search mode |
 | `N` | `search_prev` | previous in search mode |
+| `yy` | `yank` | yank current uri/url |
 | `o` | - | open command prompt w/ `:open` |
 | `;` | - | open clean command prompt |
 | `i` | - | switch to Insert mode |

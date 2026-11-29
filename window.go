@@ -679,6 +679,13 @@ func (b *BrowserWindow) loadInternalPage(uri string) bool {
 	return true
 }
 
+// func for yank
+func (b *BrowserWindow) CopyToClipboard(text string) {
+	cText := C.CString(text)
+	defer C.free(unsafe.Pointer(cText))
+	C.copy_to_clipboard(cText)
+}
+
 // funcs for infoLabel
 func (b *BrowserWindow) SetInfo(text string) {
 	cText := C.CString(text)

@@ -61,6 +61,7 @@ func DefaultKeyBindings() map[string]string{
 		"gO":	"gO",
 		"n":	"search_next",
 		"N":	"search_prev",
+		"yy": 	"yank",
 	}
 }
 

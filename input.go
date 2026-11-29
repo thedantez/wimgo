@@ -47,7 +47,7 @@ func processNormalChord(buf string) (done bool, pending bool) {
 	//slog.Info("PRESSED", "buf", buf)	// log for checking buffer
 	count, cmd := splitCountAndCmd(buf)
 
-	if cmd == "" || cmd == "g" || cmd == "z" || cmd == "c" {
+	if cmd == "" || cmd == "g" || cmd == "z" || cmd == "c" || cmd == "y" {	// waiting
 		return false, true
 	}
 
@@ -139,6 +139,10 @@ func processNormalChord(buf string) (done bool, pending bool) {
 		appWindow.SearchNext()
 	case "search_prev":
 		appWindow.SearchPrev()
+	case "yank":
+		uri := appWindow.CurrentUri()
+		appWindow.CopyToClipboard(uri)
+		slog.Info("yanked", "uri", uri)
 	default:
 		slog.Warn("unknown key chord", "chord", buf)
 	}
