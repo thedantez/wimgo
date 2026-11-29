@@ -90,6 +90,12 @@ All variables (w/out bindings) can be used via:
 | `g<num>` | - | go to `<num>` tab (if it exists) |
 | `<num><key>` | - | make `<num>` times `<key>` (like `2j`) |
 
+# internal urls (`wimgo://`)
+it's like `chrome://flags`
+| url | mean |
+| :---: | :---: |
+| `wimgo://history` | history opened tabs |
+
 # installing (building from source)
 ## dependencies
 make sure u've GTK3 & WebKitGTK installed:
