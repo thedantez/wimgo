@@ -50,19 +50,6 @@ func (b *BrowserWindow) LoadHTML(htmlContent, baseURI string) {
 	C.webkit_web_view_load_html(view, cHTML, cBase)
 }
 
-func (b *BrowserWindow) NewTabWithHTML(title, htmlContent string) {
-	b.NewTab("wimgo://history")
-
-	if len(b.tabs) > 0 {
-		current := b.tabs[b.activeTab]
-		current.title = title
-		current.state = TabLoaded
-		b.UpdateTabBar()
-	}
-
-	b.LoadHTML(htmlContent, "wimgo://history")
-}
-
 func (b *BrowserWindow) RefreshHistoryTabs() {
 	if globalHistory == nil {
 		return
@@ -234,6 +221,10 @@ func (b *BrowserWindow) NewTab(url string) {
 
 	newIndex := len(b.tabs) - 1
 	b.SwitchTab(newIndex)
+
+	if b.loadInternalPage(url) {
+		return
+	}
 
 	cURL := C.CString(url)
 	defer C.free(unsafe.Pointer(cURL))
@@ -646,9 +637,46 @@ func HandleCmdActivate(cText *C.char) {
 }
 
 func (b *BrowserWindow) LoadURL(url string) {
+	if b.loadInternalPage(url) { // open "wimgo://*" uri
+		return
+	}
 	cURL := C.CString(url)
 	defer C.free(unsafe.Pointer(cURL))
 	C.webkit_web_view_load_uri(b.ActiveWebView(), cURL)
+}
+
+func (b *BrowserWindow) loadInternalPage(uri string) bool {
+	if !strings.HasPrefix(uri, "wimgo://") {
+		return false
+	}
+
+	slog.Info("[loadInternalPage] detected (before slicing)", "uri", uri)
+	uri = uri[len("wimgo://"):]
+	slog.Info("[loadInternalPage] detected (after slicing)", "uri", uri)
+	var title, htmlContent string
+	switch uri {
+	case "history":
+		if globalHistory == nil {
+			return true
+		}
+		title = "history"
+		htmlContent = globalHistory.RenderHistoryHTML()
+	default:
+		title = "not found"
+		htmlContent = "<html><body style='background:#000;color:#fff;font-family:monospace;padding:20px;'>Unknown internal page: " + uri + "</body></html>"
+	}
+
+	if len(b.tabs) > 0 && b.activeTab >= 0 && b.activeTab < len(b.tabs) {
+		current := b.tabs[b.activeTab]
+		current.title = title
+		current.uri = uri
+		current.state = TabLoaded
+		b.UpdateTabBar()
+		b.SetInfo(uri)
+	}
+
+	b.LoadHTML(htmlContent, uri)
+	return true
 }
 
 // funcs for infoLabel

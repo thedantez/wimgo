@@ -195,8 +195,7 @@ func ExecuteCommand(cmd string, args []string) {
 		}
 	case "history":
 		if globalHistory != nil && appWindow != nil {
-			pageHTML := globalHistory.RenderHistoryHTML()
-			appWindow.NewTabWithHTML("history", pageHTML)
+			appWindow.NewTab("wimgo://history")
 		}
 	case "print":
 		if appWindow != nil {
@@ -308,6 +307,10 @@ func ParseUrl(rawURL string) string {
 	target := strings.TrimSpace(rawURL)
 	if len(target) == 0 {
 		return ""
+	}
+
+	if strings.HasPrefix(target, "wimgo://") && !strings.Contains(target, " ") && !strings.Contains(target, ".") && !strings.Contains(target, ",") {
+		return target
 	}
 
 	if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
