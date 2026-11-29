@@ -129,6 +129,12 @@ func processNormalChord(buf string) (done bool, pending bool) {
 			appWindow.SetStatus("[COMMAND] ")
 			appWindow.OpenCommand(":open " + appWindow.CurrentUri())
 		}
+	case "gO":
+		if appWindow != nil {
+			currentMode = ModeCommand
+			appWindow.SetStatus("[COMMAND] ")
+			appWindow.OpenCommand(":open -t " + appWindow.CurrentUri())
+		}
 	case "search_next":
 		appWindow.SearchNext()
 	case "search_prev":

@@ -58,6 +58,7 @@ func DefaultKeyBindings() map[string]string{
 		//"zz":	"reset_zoom",
 		"cd":	"clear_downloads",
 		"go":	"go",
+		"gO":	"gO",
 		"n":	"search_next",
 		"N":	"search_prev",
 	}

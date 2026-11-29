@@ -76,6 +76,7 @@ All variables (w/out bindings) can be used via:
 | `d` | `tab_close` | close active tab |
 | `cd` | `clear_downloads` | clear downloads bar |
 | `go` | `go` | open command prompt w/ `:open <current uri>` |
+| `gO` | `gO` | open command prompt w/ `:open -t <current uri>` |
 | `n` | `search_next` | next in search mode |
 | `N` | `search_prev` | previous in search mode |
 | `o` | - | open command prompt w/ `:open` |
