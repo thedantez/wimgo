@@ -224,9 +224,11 @@ func performDownload(url, dest string, item *DownloadItem) error {
 }
 
 func UpdateDownloadBar() {
-	if appWindow != nil {
-		appWindow.UpdateDownloadBar()
-	}
+	runOnUI(func() {
+		if appWindow != nil {
+			appWindow.UpdateDownloadBar()
+		}
+	})
 }
 
 func ClearDownloads() {

@@ -68,7 +68,8 @@ func (h *HistoryManager) AddEntry(rawURL, title string) {
 
 	f, err := os.OpenFile(h.filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
-		slog.Warn("failed to append history line", "err", err)
+		slog.Warn("failed to open history file", "err", err)
+		return
 	}
 	defer f.Close()
 

@@ -12,12 +12,11 @@ void init_global_context(const char *data_dir,
 
     // manipulating memory
     WebKitMemoryPressureSettings *mem_settings = webkit_memory_pressure_settings_new();
-    webkit_memory_pressure_settings_set_memory_limit(mem_settings, 1024); // limit 2GiB to web interface
+    webkit_memory_pressure_settings_set_memory_limit(mem_settings, 1024); // limit 1GiB to web interface
     webkit_memory_pressure_settings_set_strict_threshold(mem_settings, 0.75);      // agressive cleaning from 75% (1.5 GiB)
     webkit_memory_pressure_settings_set_conservative_threshold(mem_settings, 0.5); // start cleaning from 50% (1GiB)
-    webkit_memory_pressure_settings_set_poll_interval(mem_settings, 2.5);          // check every 2.5 seconds
+    webkit_memory_pressure_settings_set_poll_interval(mem_settings, 5);          // check every 5 seconds
     webkit_website_data_manager_set_memory_pressure_settings(mem_settings);
-    webkit_memory_pressure_settings_free(mem_settings);
 
     WebKitWebsiteDataManager *manager;
     if (ephemeral) {
@@ -42,8 +41,16 @@ void init_global_context(const char *data_dir,
         g_free(cookie_file);
     }
 
-    global_context = webkit_web_context_new_with_website_data_manager(manager);
+    global_context = WEBKIT_WEB_CONTEXT(g_object_new(WEBKIT_TYPE_WEB_CONTEXT,
+                "website-data-manager",     manager,
+                "memory-pressure-settings", mem_settings,
+                NULL));
     g_object_unref(manager);
+    webkit_memory_pressure_settings_free(mem_settings);
+
+    // cache model
+    webkit_web_context_set_cache_model(global_context,
+                                       WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 
     g_signal_connect(global_context,    // for download dialog
                     "download-started",
@@ -161,16 +168,12 @@ void set_webview_webgl(WebKitWebView *web_view, gboolean flag) {
 
 void apply_webview_dark_mode(WebKitWebView *web_view) {     // 0 =no_preference, 1=light, 2=dark
     WebKitSettings *settings = webkit_web_view_get_settings(web_view);
-    WebKitWebContext *context = webkit_web_view_get_context(web_view);
-    //webkit_web_context_set_cache_model(context, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER); // old model
-    webkit_web_context_set_cache_model(context, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
     if (settings != NULL) {
         if (g_object_class_find_property(G_OBJECT_GET_CLASS(settings), "color-scheme")) {
             g_object_set(G_OBJECT(settings), "color-scheme", 2, NULL);
         }
         webkit_settings_set_enable_media_stream(settings, TRUE);
         webkit_settings_set_enable_mediasource(settings, TRUE);
-        webkit_settings_set_hardware_acceleration_policy(settings, WEBKIT_HARDWARE_ACCELERATION_POLICY_ON_DEMAND);
     }
 
     GdkRGBA bg_color;
@@ -343,4 +346,15 @@ void fetch_page_hints(WebKitWebView *web_view, const char *js_code) {
             on_hints_evaluated,
             NULL
             );
+}
+
+extern void DrainUIQueue(void);
+
+static gboolean ui_queue_idle(gpointer data) {
+    DrainUIQueue();
+    return G_SOURCE_REMOVE;
+}
+
+void schedule_ui_queue(void) {
+    g_idle_add(ui_queue_idle, NULL);
 }

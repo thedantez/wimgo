@@ -219,9 +219,15 @@ func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 			} else if pending {
 				statusDirty = true
 				appWindow.SetStatus("[NORMAL] " + keyBuffer + " ")
-				chordTimer = time.AfterFunc(time.Duration(appConfig.ChordTimeout) * time.Millisecond, func() {
-					resetKeyBuffer()
+				var t *time.Timer
+				t = time.AfterFunc(time.Duration(appConfig.ChordTimeout) * time.Millisecond, func() {
+					runOnUI(func() {
+						if chordTimer == t {
+							resetKeyBuffer()
+						}
+					})
 				})
+				chordTimer = t
 			}
 		}
 		return C.TRUE

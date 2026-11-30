@@ -11,8 +11,6 @@ import "C" 	// import C-world
 import ( 	// import Go's libs
 	"log/slog"
 	"fmt"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"unsafe"	// for c-world injections
@@ -52,6 +50,17 @@ func (b *BrowserWindow) LoadHTML(htmlContent, baseURI string) {
 
 func (b *BrowserWindow) RefreshHistoryTabs() {
 	if globalHistory == nil {
+		return
+	}
+
+	hasHistoryTab := false
+	for _, tab := range b.tabs {
+		if tab.uri == "wimgo://history" {
+			hasHistoryTab = true
+			break
+		}
+	}
+	if !hasHistoryTab {
 		return
 	}
 
@@ -143,15 +152,6 @@ func OpenNewTabFromC(cURI *C.char) {
 
 func (b *BrowserWindow) NewTab(url string) {
 	tabCounter++
-
-	home, _ := os.UserHomeDir()
-	dataDir := filepath.Join(home, ".local", "share", "wimgo")
-	cacheDir := filepath.Join(home, ".cache", "wimgo")
-
-	cData := C.CString(dataDir)
-	defer C.free(unsafe.Pointer(cData))
-	cCache := C.CString(cacheDir)
-	defer C.free(unsafe.Pointer(cCache))
 
 	webView := C.create_custom_webview()	// window for view web
 	C.apply_webview_dark_mode((*C.WebKitWebView)(unsafe.Pointer(webView)))	// enabling dark scheme
@@ -730,8 +730,6 @@ func (b *BrowserWindow) SetProxy(proxyURI, exceptions string) {
 func init() {
 	runtime.LockOSThread()
 	//os.Setenv("WEBKIT_DISABLE_DMABUF_RENDERER", "1")	// off video render
-	os.Setenv("WEBKIT_SKIA_ENABLE_CPU_RENDERER", "1") // cpu takes piece of job on pages
-	os.Setenv("WEBKIT_SKIA_CPU_PAINTING_THREADS", "1")
 }
 
 // func for viewing source

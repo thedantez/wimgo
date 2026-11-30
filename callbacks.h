@@ -69,4 +69,7 @@ void copy_to_clipboard(const char *text);
 
 static void on_hints_evaluated(GObject *source_object, GAsyncResult *res, gpointer user_data);
 void fetch_page_hints(WebKitWebView *web_view, const char *js_code);
+
+void schedule_ui_queue(void);
+
 #endif
