@@ -93,11 +93,14 @@ All variables (w/out bindings) can be used via:
 | `g<num>` | - | go to `<num>` tab (if it exists) |
 | `<num><key>` | - | make `<num>` times `<key>` (like `2j`) |
 
-# internal urls (`wimgo://`)
+# internal urls
 it's like `chrome://flags`
+after `:open ` u can write:
 | url | mean |
 | :---: | :---: |
 | `wimgo://history` | history opened tabs |
+| `file://<path>` | open file/dir in wimgo |
+| `<path/to/file/or/dir>` | open file/dir in wimgo |
 
 # installing (building from source)
 ## dependencies

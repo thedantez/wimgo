@@ -14,6 +14,13 @@ import ( 	// import Go's libs
 	"runtime"
 	"strings"
 	"unsafe"	// for c-world injections
+
+	// for file://
+	"os"
+	"path/filepath"
+	"github.com/gomarkdown/markdown"
+	"github.com/gomarkdown/markdown/html"
+	"github.com/gomarkdown/markdown/parser"
 )
 
 type BrowserWindow struct {
@@ -32,6 +39,60 @@ type BarItem struct {
 	Prefix	string
 	Title	string
 	Suffix	string
+}
+
+// funcs for work w/ md files
+func renderMarkdown(content []byte) string {
+	extensions := parser.CommonExtensions | parser.AutoHeadingIDs
+	p := parser.NewWithExtensions(extensions)
+	doc := p.Parse(content)
+
+	htmlFlags := html.CommonFlags | html.HrefTargetBlank
+	opts := html.RendererOptions{Flags: htmlFlags}
+	renderer := html.NewRenderer(opts)
+
+	return string(markdown.Render(doc, renderer))
+}
+
+func (b *BrowserWindow) loadMarkdownFile(path string) bool {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+
+	body := renderMarkdown(data)
+
+	css := `
+	body {
+		background: #000;
+		color: #e0e0e0;
+		font-family: system-ui, sans-serif;
+		font-size: 16px;
+		line-height: 1.6;
+		max-width: 800px;
+		margin: 2rem auto;
+		padding: 0 1rem;
+	}
+	a { color: #89b4fa; }
+	pre {
+		background: #1e1e2e;
+		padding: 1rem;
+		border-radius: 4px;
+		overflow-x: auto;
+	}
+	code { font-family: monospace; }
+	img { max-width: 100%; }
+	`
+
+	fullHTML := fmt.Sprintf(`<!DOCTYPE html>
+	<html>
+	<head><meta charset="utf-8"><style>%s</style></head>
+	<body>%s</body>
+	</html>`, css, body)
+
+	b.LoadHTML(fullHTML, "file://" + filepath.Dir(path) + "/")
+	b.UpdateTabBar()
+	return true
 }
 
 // funcs for command :history
@@ -453,11 +514,33 @@ func (b *BrowserWindow) Show() {
 
 
 // func for reload sites
+func markdownPathFromURI(uri string) (string, bool) {
+	if !strings.HasPrefix(uri, "file://") {
+		return "", false
+	}
+	path := strings.TrimPrefix(uri, "file://")
+	lower := strings.ToLower(path)
+	if strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".markdown") {
+		return path, true
+	}
+	return "", false
+}
+
 func (b *BrowserWindow) Reload() {		// like soft reload (use saved data from cache if it wasn't changed)
+	if path, ok := markdownPathFromURI(b.CurrentUri()); ok {
+		if b.loadMarkdownFile(path) {
+			return
+		}
+	}
 	C.webkit_web_view_reload(b.ActiveWebView())
 }
 
 func (b *BrowserWindow) ReloadBypassCache() {	// like hard reload (full reload site)
+	if path, ok := markdownPathFromURI(b.CurrentUri()); ok {
+		if b.loadMarkdownFile(path) {
+			return
+		}
+	}
 	C.webkit_web_view_reload_bypass_cache(b.ActiveWebView())
 }
 
@@ -637,6 +720,12 @@ func HandleCmdActivate(cText *C.char) {
 }
 
 func (b *BrowserWindow) LoadURL(url string) {
+	if path, ok := markdownPathFromURI(url); ok {
+		if b.loadMarkdownFile(path) {
+			return
+		}
+	}
+
 	if b.loadInternalPage(url) { // open "wimgo://*" uri
 		return
 	}

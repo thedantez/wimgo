@@ -313,6 +313,14 @@ func ParseUrl(rawURL string) string {
 		return target
 	}
 
+	if strings.HasPrefix(target, "file://") ||
+	target == "~" || strings.HasPrefix(target, "~/") ||
+	strings.HasPrefix(target, "./") ||
+	strings.HasPrefix(target, "../") ||
+	(strings.HasPrefix(target, "/") && !strings.HasPrefix(target, "//") && !strings.Contains(target, " "))	{
+		return normalizeFileURI(target)
+	}
+
 	if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
 		if strings.Contains(target, " ") {
 			target = appConfig.SearchEngine + target
@@ -376,4 +384,47 @@ func applyProxyConfig(proxyURI, exceptions string) {
 	if appWindow != nil {
 		appWindow.SetProxy(proxyURI, exceptions)
 	}
+}
+
+func normalizeFileURI(raw string) string {
+	p := raw
+	if strings.HasPrefix(p, "file://") {
+		p = p[len("file://"):]
+	}
+	p = strings.ReplaceAll(p, "\\ ", " ")
+	if decoded, err := url.PathUnescape(p); err == nil {
+		p = decoded
+	}
+
+	if p == "~" {
+		if home, err := os.UserHomeDir(); err == nil {
+			p = home
+		}
+	} else if strings.HasPrefix(p, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			p = filepath.Join(home, p[2:])
+		}
+	}
+
+	if !filepath.IsAbs(p) {
+		resolved := false
+		if home, err := os.UserHomeDir(); err == nil {
+			candidate := filepath.Join(home, p)
+			if _, err := os.Stat(candidate); err == nil {
+				p = candidate
+				resolved = true
+			}
+		}
+		if !resolved {
+			if abs, err := filepath.Abs(p); err == nil {
+				p = abs
+			}
+		}
+	}
+
+	if info, err := os.Stat(p); err == nil && info.IsDir() && !strings.HasSuffix(p, "/") {
+		p = p + "/"
+	}
+
+	return "file://" + p
 }

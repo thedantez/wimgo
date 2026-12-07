@@ -174,6 +174,9 @@ void apply_webview_dark_mode(WebKitWebView *web_view) {     // 0 =no_preference,
         }
         webkit_settings_set_enable_media_stream(settings, TRUE);
         webkit_settings_set_enable_mediasource(settings, TRUE);
+        // for work w/ files
+        webkit_settings_set_allow_file_access_from_file_urls(settings, TRUE);
+        webkit_settings_set_allow_universal_access_from_file_urls(settings, TRUE);
     }
 
     GdkRGBA bg_color;
