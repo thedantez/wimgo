@@ -29,8 +29,15 @@ func main() {
 		_ = os.MkdirAll(dataDir, 0755)
 		_ = os.MkdirAll(cacheDir, 0755)
 	}
+	startURL := ""
+	if len(os.Args) > 1 && os.Args[1] != "" {
+		startURL = ParseUrl(os.Args[1])
+	}
 
-	win :=	NewWindow(appConfig.HomePage, dataDir, cacheDir, *noCookies)
+	if startURL == "" {
+		startURL = appConfig.HomePage
+	}
+	win :=	NewWindow(startURL, dataDir, cacheDir, *noCookies)
 	win.Show()
 
 	slog.Info("window opened, entering into main cycle GTK events")
