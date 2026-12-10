@@ -12,9 +12,9 @@ void init_global_context(const char *data_dir,
 
     // manipulating memory
     WebKitMemoryPressureSettings *mem_settings = webkit_memory_pressure_settings_new();
-    webkit_memory_pressure_settings_set_memory_limit(mem_settings, 1024); // limit 1GiB to web interface
-    webkit_memory_pressure_settings_set_strict_threshold(mem_settings, 0.75);      // agressive cleaning from 75% (1.5 GiB)
-    webkit_memory_pressure_settings_set_conservative_threshold(mem_settings, 0.5); // start cleaning from 50% (1GiB)
+    webkit_memory_pressure_settings_set_memory_limit(mem_settings, 1536); // limit 1GiB to web interface
+    webkit_memory_pressure_settings_set_strict_threshold(mem_settings, 0.75);      // agressive cleaning from 75%
+    webkit_memory_pressure_settings_set_conservative_threshold(mem_settings, 0.5); // start cleaning from 50%
     webkit_memory_pressure_settings_set_poll_interval(mem_settings, 5);          // check every 5 seconds
     webkit_website_data_manager_set_memory_pressure_settings(mem_settings);
 
