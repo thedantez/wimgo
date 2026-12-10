@@ -30,7 +30,7 @@ func main() {
 		_ = os.MkdirAll(cacheDir, 0755)
 	}
 	startURL := ""
-	if len(os.Args) > 1 && os.Args[1] != "" {
+	if len(os.Args) > 1 && os.Args[1] != "" && os.Args[1] != "--no-cookies"{
 		startURL = ParseUrl(os.Args[1])
 	}
 
