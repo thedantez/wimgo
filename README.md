@@ -135,6 +135,7 @@ go build . && ./wimgo
 | flag | mean |
 | :---: | :---: |
 | `--no-cookies` | run w/out cookies |
+| `--cookies` | run w/ another dir for cookies |
 
 # roadmap
 [x] WebKitGTK window w/ CGO bridge

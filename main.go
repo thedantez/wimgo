@@ -17,21 +17,27 @@ func main() {
 	slog.Info("starting wimgo...")
 
 	noCookies := flag.Bool("no-cookies", false, "run browser in ephemeral in-memory mode w/out saving cookies")
+	cookiesDir := flag.String("cookies", "", "custom directory for cookies and website data")
 	flag.Parse()
 	LoadConfig()
 	InitHistory()
 
 	var dataDir, cacheDir string
 	if !*noCookies {
-		home, _ := os.UserHomeDir()
-		dataDir = filepath.Join(home, ".local", "share", "wimgo")
-		cacheDir = filepath.Join(home, ".cache", "wimgo")
+		if *cookiesDir != "" {
+			dataDir = *cookiesDir
+			cacheDir = filepath.Join(*cookiesDir, "cache")
+		} else {
+			home, _ := os.UserHomeDir()
+			dataDir = filepath.Join(home, ".local", "share", "wimgo")
+			cacheDir = filepath.Join(home, ".cache", "wimgo")
+		}
 		_ = os.MkdirAll(dataDir, 0755)
 		_ = os.MkdirAll(cacheDir, 0755)
 	}
 	startURL := ""
-	if len(os.Args) > 1 && os.Args[1] != "" && os.Args[1] != "--no-cookies"{
-		startURL = ParseUrl(os.Args[1])
+	if flag.NArg() > 0 && flag.Arg(0) != "" {
+		startURL = ParseUrl(flag.Arg(0))
 	}
 
 	if startURL == "" {
