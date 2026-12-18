@@ -247,7 +247,7 @@ func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 		}
 		return C.TRUE
 	case 9:		// ModePassthrough
-		if keyval == 65307 && state == 1 {	// escape + shift
+		if keyval == 65307 && state&C.guint(C.GDK_SHIFT_MASK) != 0 {	// escape + shift
 			currentMode = ModeNormal
 			appWindow.SetStatus("[NORMAL] ")
 			return C.TRUE

@@ -2,6 +2,53 @@
 #include "_cgo_export.h"
 
 static WebKitWebContext *global_context = NULL;
+static WebKitNetworkSession *global_session = NULL;
+
+static GMainLoop *main_loop = NULL;
+
+void app_init(void) { gtk_init(); }
+
+void app_run(void) {
+    main_loop = g_main_loop_new(NULL, FALSE);
+    g_main_loop_run(main_loop);
+}
+
+void app_quit(void) {
+    if (main_loop != NULL) g_main_loop_quit(main_loop);
+}
+
+static void on_window_destroy(GtkWidget *widget, gpointer user_data) {
+    app_quit();
+}
+
+static gboolean on_key_pressed(GtkEventControllerKey *ctrl,
+                               guint keyval, guint keycode,
+                               GdkModifierType state, gpointer user_data) {
+    return HandleKeyPress(keyval, state);
+}
+
+static gboolean on_window_tick(GtkWidget *widget,
+                               GdkFrameClock *clock,
+                               gpointer user_data) {
+    static int last_width = -1;
+    int w = gtk_widget_get_width(widget);
+    if (w != last_width) {
+        last_width = w;
+        TriggerUpdateTabBar();
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+void setup_window(GtkWidget *window) {
+    GtkEventController *keys = gtk_event_controller_key_new();
+    gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
+    g_signal_connect(keys, "key-pressed", G_CALLBACK(on_key_pressed), NULL);
+    gtk_widget_add_controller(window, keys);
+
+    gtk_widget_add_tick_callback(window, on_window_tick, NULL, NULL);
+    g_signal_connect(window, "destroy", G_CALLBACK(on_window_destroy), NULL);
+}
+
 
 void init_global_context(const char *data_dir,
                          const char *cache_dir,
@@ -16,18 +63,13 @@ void init_global_context(const char *data_dir,
     webkit_memory_pressure_settings_set_strict_threshold(mem_settings, 0.75);      // agressive cleaning from 75%
     webkit_memory_pressure_settings_set_conservative_threshold(mem_settings, 0.5); // start cleaning from 50%
     webkit_memory_pressure_settings_set_poll_interval(mem_settings, 5);          // check every 5 seconds
-    webkit_website_data_manager_set_memory_pressure_settings(mem_settings);
+    webkit_network_session_set_memory_pressure_settings(mem_settings);
 
-    WebKitWebsiteDataManager *manager;
     if (ephemeral) {
-        manager = webkit_website_data_manager_new_ephemeral();
+        global_session = webkit_network_session_new_ephemeral();
     } else {
-        manager = webkit_website_data_manager_new(
-                "base-data-directory", data_dir,
-                "base-cache-directory", cache_dir,
-                NULL
-                );
-        WebKitCookieManager *cookie_mgr = webkit_website_data_manager_get_cookie_manager(manager);
+        global_session = webkit_network_session_new(data_dir, cache_dir);
+        WebKitCookieManager *cookie_mgr = webkit_network_session_get_cookie_manager(global_session);
         gchar *cookie_file = g_build_filename(data_dir, "cookie.db", NULL);
         webkit_cookie_manager_set_persistent_storage(
                 cookie_mgr,
@@ -42,17 +84,15 @@ void init_global_context(const char *data_dir,
     }
 
     global_context = WEBKIT_WEB_CONTEXT(g_object_new(WEBKIT_TYPE_WEB_CONTEXT,
-                "website-data-manager",     manager,
                 "memory-pressure-settings", mem_settings,
                 NULL));
-    g_object_unref(manager);
     webkit_memory_pressure_settings_free(mem_settings);
 
     // cache model
     webkit_web_context_set_cache_model(global_context,
                                        WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 
-    g_signal_connect(global_context,    // for download dialog
+    g_signal_connect(global_session,    // for download dialog (moved to NetworkSession)
                     "download-started",
                     G_CALLBACK(on_download_started),
                     NULL);
@@ -62,7 +102,10 @@ WebKitWebView* create_custom_webview() {
     if (global_context == NULL) {
         return WEBKIT_WEB_VIEW(webkit_web_view_new());
     }
-    return WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(global_context));
+    return WEBKIT_WEB_VIEW(g_object_new(WEBKIT_TYPE_WEB_VIEW,
+                "web-context",      global_context,
+                "network-session",  global_session,
+                NULL));
 }
 
 // code for download
@@ -76,10 +119,10 @@ struct label_update_data {
 static gboolean update_label_idle(gpointer user_data) {
 	struct label_update_data *data = (struct label_update_data *)user_data;
 	if (data->show) {
-		gtk_widget_show(data->widget);
+		gtk_widget_set_visible(data->widget, TRUE);
 		gtk_label_set_text(data->label, data->text);
 	} else {
-		gtk_widget_hide(data->widget);
+		gtk_widget_set_visible(data->widget, FALSE);
 	}
 	free(data->text);
 	free(data);
@@ -114,25 +157,11 @@ void on_load_changed(WebKitWebView *web_view,
 	}
 }
 
-gboolean on_key_press(GtkWidget *widget,
-                      GdkEventKey *event,
-                      gpointer user_data) {
-	//g_print("[KeyPress] key pressed %u : %u\n", event->keyval, event->state);
-	return HandleKeyPress(event->keyval, event->state);
-}
-
 void on_notify_progress(WebKitWebView *web_view,
                         GParamSpec *pspec,
                         gpointer user_data) {
 	double progress = webkit_web_view_get_estimated_load_progress(web_view);
 	UpdateLoadProgress(progress);
-}
-
-gboolean on_window_resized(GtkWidget *widget,
-                       GdkEventConfigure *event,
-                       gpointer user_data) {
-    TriggerUpdateTabBar();
-    return FALSE;
 }
 
 void on_notify_title(WebKitWebView *web_view, GParamSpec *pspec, gpointer user_data) {
@@ -145,7 +174,7 @@ void on_notify_title(WebKitWebView *web_view, GParamSpec *pspec, gpointer user_d
 
 void on_cmd_activate(GtkEntry *entry,
                      gpointer user_data) {
-    const gchar *text = gtk_entry_get_text(entry);
+    const gchar *text = gtk_editable_get_text(GTK_EDITABLE(entry));
     if (text != NULL) {
         HandleCmdActivate((char *)text);
     }
@@ -225,7 +254,7 @@ WebKitWebView* on_create_webview(WebKitWebView *web_view,
     return NULL;
 }
 
-void on_download_started(WebKitWebContext *context,
+void on_download_started(WebKitNetworkSession *session,
                          WebKitDownload *download,
                          gpointer user_data) {
     WebKitURIRequest *req= webkit_download_get_request(download);
@@ -240,14 +269,11 @@ void on_download_started(WebKitWebContext *context,
 }
 
 void set_context_proxy(const char *proxy_uri, const char *ignore_hosts) {
-    if (global_context == NULL) return;
-
-    WebKitWebsiteDataManager *manager = webkit_web_context_get_website_data_manager(global_context);
-    if (manager == NULL) return;
+    if (global_session == NULL) return;
 
     if (proxy_uri == NULL || strlen(proxy_uri) == 0) {
-        webkit_website_data_manager_set_network_proxy_settings(
-                manager,
+        webkit_network_session_set_proxy_settings(
+                global_session,
                 WEBKIT_NETWORK_PROXY_MODE_DEFAULT,
                 NULL
                 );
@@ -264,8 +290,8 @@ void set_context_proxy(const char *proxy_uri, const char *ignore_hosts) {
             (const char * const *)ignore_array
             );
 
-    webkit_website_data_manager_set_network_proxy_settings(
-            manager,
+    webkit_network_session_set_proxy_settings(
+            global_session,
             WEBKIT_NETWORK_PROXY_MODE_CUSTOM,
             settings
             );
@@ -304,8 +330,8 @@ void search_clear(WebKitWebView *web_view) {
 
 // funcs for yank
 void copy_to_clipboard(const char *text) {
-    GtkClipboard *cb = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
-    gtk_clipboard_set_text(cb, text, -1);
+    GdkClipboard *cb = gdk_display_get_clipboard(gdk_display_get_default());
+    gdk_clipboard_set_text(cb, text);
 }
 
 // func for hints
@@ -360,4 +386,9 @@ static gboolean ui_queue_idle(gpointer data) {
 
 void schedule_ui_queue(void) {
     g_idle_add(ui_queue_idle, NULL);
+}
+
+void run_js(WebKitWebView *web_view, const char *js_code) {
+    if (!web_view || !js_code) return;
+    webkit_web_view_evaluate_javascript(web_view, js_code, -1, NULL, NULL, NULL, NULL, NULL);
 }

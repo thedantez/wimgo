@@ -1,9 +1,9 @@
 package main
 
 /*
-#cgo pkg-config: gtk+-3.0 webkit2gtk-4.1
+#cgo pkg-config: gtk4 webkitgtk-6.0
 #include <gtk/gtk.h>
-#include <webkit2/webkit2.h>
+#include <webkit/webkit.h>
 */
 import "C"
 import (

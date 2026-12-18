@@ -2,6 +2,7 @@ package main
 
 /*
 #include <gtk/gtk.h>
+#include "callbacks.h"
 */
 import "C"
 import (
@@ -124,8 +125,7 @@ func ExecuteCommand(cmd string, args []string) {
 	switch cmd {
 	case "q", "quit":
 		slog.Info("executing quit command")
-		//os.Exit(0)	// hard exit
-		C.gtk_main_quit() 	// soft exit
+		C.app_quit() 	// soft exit
 	case "o", "open":
 		if len(args) == 0 {
 			slog.Warn("open command requires a url")

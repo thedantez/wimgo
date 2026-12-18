@@ -1,7 +1,7 @@
 package main
 
 /*
-#cgo pkg-config: gtk+-3.0
+#cgo pkg-config: gtk4
 #include "callbacks.h"
 */
 import "C"

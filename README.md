@@ -108,7 +108,7 @@ make sure u've GTK3 & WebKitGTK installed:
 
 **arch-based**
 ```bash
-sudo pacman -S base-devel go gtk3 webkit2gtk-4.1 # or u can use yay
+sudo pacman -S base-devel go gtk4 webkitgtk-6.0 # or u can use yay
 
 # optional: GStreamer
 sudo pacman -S gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav
@@ -116,7 +116,7 @@ sudo pacman -S gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav
 
 **debian-based**
 ```bash
-sudo apt install build-essential golang libgtk-3-dev libwebkit2gtk-4.1-dev
+sudo apt install build-essential golang libgtk-4-dev libwebkitgtk-6.0-dev
 
 # optional: GStreamer
 sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav

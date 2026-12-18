@@ -2,7 +2,7 @@
 #define CALLBACKS_H
 
 #include <gtk/gtk.h>
-#include <webkit2/webkit2.h>
+#include <webkit/webkit.h>
 #include <stdlib.h>
 
 void init_global_context(const char *data_dir,
@@ -23,11 +23,7 @@ void on_load_changed(WebKitWebView *web_view,
 							 WebKitLoadEvent load_event,
 						 	 gpointer user_data);
 
-gboolean on_key_press(GtkWidget *widget, GdkEventKey *event, gpointer user_data);
-
 void on_notify_progress(WebKitWebView *web_view, GParamSpec *pspec, gpointer user_data);
-
-gboolean on_window_resized(GtkWidget *widget, GdkEventConfigure *event, gpointer user_data);
 
 void on_cmd_activate(GtkEntry *entry, gpointer user_data);
 
@@ -52,7 +48,7 @@ WebKitWebView* on_create_webview(WebKitWebView *web_view,
 
 extern void OpenNewTabFromC(char* uri);
 
-void on_download_started(WebKitWebContext *context,
+void on_download_started(WebKitNetworkSession *session,
                          WebKitDownload *download,
                          gpointer user_data);
 
@@ -71,5 +67,11 @@ static void on_hints_evaluated(GObject *source_object, GAsyncResult *res, gpoint
 void fetch_page_hints(WebKitWebView *web_view, const char *js_code);
 
 void schedule_ui_queue(void);
+
+void setup_window(GtkWidget *window);
+void app_init(void);
+void app_run(void);
+void app_quit(void);
+void run_js(WebKitWebView *web_view, const char *js_code);
 
 #endif

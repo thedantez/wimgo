@@ -3,7 +3,7 @@ package main
 // CGO & C-world
 
 /*
-#cgo pkg-config: gtk+-3.0 webkit2gtk-4.1
+#cgo pkg-config: gtk4 webkitgtk-6.0
 #include "callbacks.h"
 */
 import "C" 	// import C-world
@@ -141,7 +141,7 @@ func (b *BrowserWindow) RefreshHistoryTabs() {
 	for _, tab := range b.tabs {
 		if tab.uri == "wimgo://history" {
 			cScript := C.CString(jsScript)
-			C.webkit_web_view_run_javascript(tab.webView, cScript, nil, nil, nil)
+			C.run_js(tab.webView, cScript)
 			C.free(unsafe.Pointer(cScript))
 		}
 	}
@@ -278,7 +278,7 @@ func (b *BrowserWindow) NewTab(url string) {
 		nil,
 	)
 
-	C.gtk_widget_show((*C.GtkWidget)(unsafe.Pointer(webView)))
+	//C.gtk_widget_show((*C.GtkWidget)(unsafe.Pointer(webView)))	// in gtk4 widgets are visible by default. If ain't here should be C.gtk_widget_set_visible(..., C.TRUE)
 
 	newIndex := len(b.tabs) - 1
 	b.SwitchTab(newIndex)
@@ -386,9 +386,7 @@ func (b *BrowserWindow) renderBar(targetWidget *C.GtkWidget, items []BarItem, mi
 		return
 	}
 
-	var cW, cH C.gint
-	C.gtk_window_get_size((*C.GtkWindow)(unsafe.Pointer(b.window)), &cW, &cH)
-	winWidth := int(cW)
+	winWidth := int(C.gtk_widget_get_width(b.window))
 	if winWidth <= 0 {
 		winWidth = 1200
 	}
@@ -506,10 +504,10 @@ func (b *BrowserWindow) SetWebGL(flag bool) {
 
 // func for hide cmdEntry
 func (b *BrowserWindow) Show() {
-	C.gtk_widget_show_all(b.window)
-	C.gtk_widget_hide(b.cmdEntry)
-	C.gtk_widget_hide(b.downloadBarLabel)
-	C.gtk_main()
+	C.gtk_widget_set_visible(b.cmdEntry, C.FALSE)
+	C.gtk_widget_set_visible(b.downloadBarLabel, C.FALSE)
+	C.gtk_window_present((*C.GtkWindow)(unsafe.Pointer(b.window)))
+	C.app_run()
 }
 
 
@@ -613,28 +611,19 @@ func (b *BrowserWindow) Scroll(deltaX, deltaY int) {
 	jsScript := C.CString(jsCode)
 	defer C.free(unsafe.Pointer(jsScript))
 
-	C.webkit_web_view_run_javascript(
-		b.ActiveWebView(),
-		jsScript,
-		nil, nil, nil)
+	C.run_js(b.ActiveWebView(),	jsScript)
 }
 
 func (b *BrowserWindow) ScrollToTop() {
 	jsScript := C.CString("window.scrollTo(0, 0)")
 	defer C.free(unsafe.Pointer(jsScript))
-	C.webkit_web_view_run_javascript(
-		b.ActiveWebView(),
-		jsScript,
-		nil, nil, nil)
+	C.run_js(b.ActiveWebView(),	jsScript)
 }
 
 func (b *BrowserWindow) ScrollToBottom() {
 	jsScript := C.CString("window.scrollTo(0, document.body.scrollHeight)")
 	defer C.free(unsafe.Pointer(jsScript))
-	C.webkit_web_view_run_javascript(
-		b.ActiveWebView(),
-		jsScript,
-		nil, nil, nil)
+	C.run_js(b.ActiveWebView(),	jsScript)
 }
 
 
@@ -668,11 +657,8 @@ func (b *BrowserWindow) OpenCommand(prefix string) {
 	defer C.free(unsafe.Pointer(cPrefix))
 
 	// setting cmdEntry
-	C.gtk_widget_show(b.cmdEntry)	// make possible to see cmdEntry
-	C.gtk_entry_set_text(
-		(*C.GtkEntry)(unsafe.Pointer(b.cmdEntry)),
-		cPrefix,
-	)
+	C.gtk_widget_set_visible(b.cmdEntry, C.TRUE)	// make possible to see cmdEntry
+	C.gtk_editable_set_text((*C.GtkEditable)(unsafe.Pointer(b.cmdEntry)), cPrefix)
 	C.gtk_widget_grab_focus(b.cmdEntry)
 	C.gtk_editable_set_position(
 		(*C.GtkEditable)(unsafe.Pointer(b.cmdEntry)),
@@ -683,14 +669,9 @@ func (b *BrowserWindow) OpenCommand(prefix string) {
 func (b *BrowserWindow) CloseCommand() {
 	cEmpty := C.CString("")
 	defer C.free(unsafe.Pointer(cEmpty))
-	C.gtk_entry_set_text(
-		(*C.GtkEntry)(unsafe.Pointer(b.cmdEntry)),
-		cEmpty,
-	)
-	C.gtk_widget_hide(b.cmdEntry)
-	C.gtk_widget_grab_focus(
-		(*C.GtkWidget)(unsafe.Pointer(b.ActiveWebView())),
-	)
+	C.gtk_editable_set_text((*C.GtkEditable)(unsafe.Pointer(b.cmdEntry)), cEmpty)
+	C.gtk_widget_set_visible(b.cmdEntry, C.FALSE)
+	C.gtk_widget_grab_focus((*C.GtkWidget)(unsafe.Pointer(b.ActiveWebView())))
 }
 
 func (b *BrowserWindow) GoBack() {
@@ -837,10 +818,7 @@ func (b *BrowserWindow) ViewSource() {
 func (b *BrowserWindow) RunJS(script string) {
 	cScript := C.CString(script)
 	defer C.free(unsafe.Pointer(cScript))
-	C.webkit_web_view_run_javascript(
-		b.ActiveWebView(),
-		cScript,
-		nil, nil, nil)
+	C.run_js(b.ActiveWebView(),	cScript)
 	}
 
 	var appWindow *BrowserWindow	// global pointer for changes in window & ui
@@ -849,10 +827,10 @@ func (b *BrowserWindow) RunJS(script string) {
 		slog.Info("starting creating window...")
 
 		// main window GTK
-		C.gtk_init(nil, nil)	// initializing GTK
+		C.app_init()	// initializing GTK
 		C.enable_dark_theme() 	// setting dark theme
 
-		window := C.gtk_window_new(C.GTK_WINDOW_TOPLEVEL)	// creating window
+		window := C.gtk_window_new()	// creating window
 		C.gtk_window_set_default_size((*C.GtkWindow)(unsafe.Pointer(window)), 1280, 720)
 
 		notebook := (*C.GtkNotebook)(unsafe.Pointer(C.gtk_notebook_new()))	// creating list of tabs
@@ -873,24 +851,7 @@ func (b *BrowserWindow) RunJS(script string) {
 	C.gtk_label_set_ellipsize((*C.GtkLabel)(unsafe.Pointer(downloadBarLabel)), C.PANGO_ELLIPSIZE_END)
 	C.gtk_widget_set_size_request((*C.GtkWidget)(unsafe.Pointer(downloadBarLabel)), 10, -1)
 
-	keyPress := C.CString("key-press-event")	// key press handler
-	defer C.free(unsafe.Pointer(keyPress))
-	C.g_signal_connect_data(	// connect w/ C-world
-		C.gpointer(window),
-		(*C.gchar)(unsafe.Pointer(keyPress)),
-		C.GCallback(C.on_key_press),
-		nil, nil, 0,
-	)
-
-	//cSignalSize := C.CString("check-resize")
-	cSignalSize := C.CString("configure-event")
-	defer C.free(unsafe.Pointer(cSignalSize))
-	C.g_signal_connect_data(
-		C.gpointer(window),
-		(*C.gchar)(unsafe.Pointer(cSignalSize)),
-		C.GCallback(C.on_window_resized),
-		nil, nil, 0,
-	)
+	C.setup_window(window)
 
 	cTitle := C.CString("wimgo browser")	// title of window
 	defer C.free(unsafe.Pointer(cTitle))
@@ -907,15 +868,6 @@ func (b *BrowserWindow) RunJS(script string) {
 	}
 	C.init_global_context(cData, cCache, cEphemeral)
 
-	cSignalDestroy := C.CString("destroy")	// destroy when window was closed
-	defer C.free(unsafe.Pointer(cSignalDestroy))
-	C.g_signal_connect_data(	// connect w/ C-world
-		C.gpointer(window),
-		(*C.gchar)(unsafe.Pointer(cSignalDestroy)),
-		C.GCallback(C.gtk_main_quit),
-		nil, nil, 0,
-	)
-
 	// creating bottom (status, command) bar, infolabel
 	cStatus := C.CString("[NORMAL] ")
 	defer C.free(unsafe.Pointer(cStatus))
@@ -923,7 +875,7 @@ func (b *BrowserWindow) RunJS(script string) {
 	C.gtk_widget_set_halign((*C.GtkWidget)(unsafe.Pointer(statusLabel)), C.GTK_ALIGN_START)
 
 	cmdEntry := C.gtk_entry_new()
-	C.gtk_widget_hide(cmdEntry)		// hide cmdEntry
+	C.gtk_widget_set_visible(cmdEntry, C.FALSE)		// hide cmdEntry
 	C.gtk_entry_set_has_frame(		// edit cmdEntry's frame
 		(*C.GtkEntry)(unsafe.Pointer(cmdEntry)),
 		0,
@@ -996,16 +948,11 @@ func (b *BrowserWindow) RunJS(script string) {
 	defer C.free(unsafe.Pointer(cCSSData))
 
 	cssProvider := C.gtk_css_provider_new()
-	C.gtk_css_provider_load_from_data(
-		cssProvider,
-		cCSSData,
-		-1,
-		nil,
-	)
+	C.gtk_css_provider_load_from_string(cssProvider, cCSSData)
 
-	screen := C.gdk_screen_get_default()
-	C.gtk_style_context_add_provider_for_screen(
-		screen,
+	display := C.gdk_display_get_default()
+	C.gtk_style_context_add_provider_for_display(
+		display,
 		(*C.GtkStyleProvider)(unsafe.Pointer(cssProvider)),
 		C.GTK_STYLE_PROVIDER_PRIORITY_APPLICATION,
 	)
@@ -1022,66 +969,27 @@ func (b *BrowserWindow) RunJS(script string) {
 		cBottomBarID,
 	)
 
-	C.gtk_container_add(
-		(*C.GtkContainer)(unsafe.Pointer(window)),	// packing main box to window
-		(*C.GtkWidget)(unsafe.Pointer(mainbox)),
-	)
+	C.gtk_window_set_child((*C.GtkWindow)(unsafe.Pointer(window)), mainbox)		// packing mainbox to window
 
-	C.gtk_box_pack_start(	// packing label w/ downloads to mainbox
-		(*C.GtkBox)(unsafe.Pointer(mainbox)),
-		(*C.GtkWidget)(unsafe.Pointer(downloadBarLabel)),
-		0,	// expand = false
-		0,	// fill = false
-		0,	// padding = 0
-	)
+	mb := (*C.GtkBox)(unsafe.Pointer(mainbox))
+	bb := (*C.GtkBox)(unsafe.Pointer(bottombox))
+	notebookW := (*C.GtkWidget)(unsafe.Pointer(notebook))
 
-	C.gtk_box_pack_start(	// packing notebook to mainbox like web view
-		(*C.GtkBox)(unsafe.Pointer(mainbox)),
-		(*C.GtkWidget)(unsafe.Pointer(notebook)),
-		1,	// expand = true
-		1,	// fill = true
-		0,	// padding = 0
-	)
+	// vertical: downloads bar | pages | tabs bar | bottom bar (order = append)
+	C.gtk_box_append(mb, downloadBarLabel)
+	C.gtk_widget_set_vexpand(notebookW, C.TRUE)
+	C.gtk_box_append(mb, notebookW)
+	C.gtk_box_append(mb, tabBarLabel)
+	C.gtk_box_append(mb, bottombox)
 
-	C.gtk_box_pack_start(	// packing label w/ tabs to mainbox
-		(*C.GtkBox)(unsafe.Pointer(mainbox)),
-		(*C.GtkWidget)(unsafe.Pointer(tabBarLabel)),
-		0,	// expand = false
-		0,	// fill = false
-		0,	// padding = 0
-	)
-
-	C.gtk_box_pack_start(	// packing statusLabel to bottom box
-		(*C.GtkBox)(unsafe.Pointer(bottombox)),
-		(*C.GtkWidget)(unsafe.Pointer(statusLabel)),
-		0,	// expand = false
-		0,	// fill = false
-		0,	// padding = 0
-	)
-
-	C.gtk_box_pack_start(	// packing cmdEntry input area to bottom box
-		(*C.GtkBox)(unsafe.Pointer(bottombox)),
-		(*C.GtkWidget)(unsafe.Pointer(cmdEntry)),
-		1,	// expand = true
-		1,	// fill = true
-		0,	// padding = 0
-	)
-
-	C.gtk_box_pack_end(		// packing infoLabel to bottom box
-		(*C.GtkBox)(unsafe.Pointer(bottombox)),
-		(*C.GtkWidget)(unsafe.Pointer(infoLabel)),
-		0,	// expand = false
-		0,	// fill = false
-		4,	// padding = 4
-	)
-
-	C.gtk_box_pack_end(		// packing bottombox to main box
-		(*C.GtkBox)(unsafe.Pointer(mainbox)),
-		(*C.GtkWidget)(unsafe.Pointer(bottombox)),
-		0,	// expand = false
-		0,	// fill = false
-		0,	// padding = 0
-	)
+	// horizontal: [status][command entry ...][url info]
+	C.gtk_box_append(bb, statusLabel)
+	C.gtk_widget_set_hexpand(cmdEntry, C.TRUE)
+	C.gtk_box_append(bb, cmdEntry)
+	C.gtk_widget_set_hexpand(infoLabel, C.TRUE)
+	C.gtk_widget_set_halign(infoLabel, C.GTK_ALIGN_END)
+	C.gtk_widget_set_margin_end(infoLabel, 4)
+	C.gtk_box_append(bb, infoLabel)
 
 	// creating appWindow global variable & pack all
 	appWindow = &BrowserWindow{		// modify appWindow variable for return & save changes in global level
