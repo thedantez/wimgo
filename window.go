@@ -6,39 +6,39 @@ package main
 #cgo pkg-config: gtk4 webkitgtk-6.0
 #include "callbacks.h"
 */
-import "C" 	// import C-world
+import "C" // import C-world
 
-import ( 	// import Go's libs
-	"log/slog"
+import ( // import Go's libs
 	"fmt"
+	"log/slog"
 	"runtime"
 	"strings"
-	"unsafe"	// for c-world injections
+	"unsafe" // for c-world injections
 
 	// for file://
-	"os"
-	"path/filepath"
 	"github.com/gomarkdown/markdown"
 	"github.com/gomarkdown/markdown/html"
 	"github.com/gomarkdown/markdown/parser"
+	"os"
+	"path/filepath"
 )
 
 type BrowserWindow struct {
-	window 			 *C.GtkWidget
-	notebook		 *C.GtkNotebook
-	tabBarLabel 	 *C.GtkWidget
+	window           *C.GtkWidget
+	notebook         *C.GtkNotebook
+	tabBarLabel      *C.GtkWidget
 	downloadBarLabel *C.GtkWidget
-	statusLabel 	 *C.GtkWidget
-	cmdEntry		 *C.GtkWidget
-	infoLabel		 *C.GtkWidget
-	tabs			 []*BrowserTab
-	activeTab		 int
+	statusLabel      *C.GtkWidget
+	cmdEntry         *C.GtkWidget
+	infoLabel        *C.GtkWidget
+	tabs             []*BrowserTab
+	activeTab        int
 }
 
 type BarItem struct {
-	Prefix	string
-	Title	string
-	Suffix	string
+	Prefix string
+	Title  string
+	Suffix string
 }
 
 // funcs for work w/ md files
@@ -90,7 +90,7 @@ func (b *BrowserWindow) loadMarkdownFile(path string) bool {
 	<body>%s</body>
 	</html>`, css, body)
 
-	b.LoadHTML(fullHTML, "file://" + filepath.Dir(path) + "/")
+	b.LoadHTML(fullHTML, "file://"+filepath.Dir(path)+"/")
 	b.UpdateTabBar()
 	return true
 }
@@ -214,10 +214,10 @@ func OpenNewTabFromC(cURI *C.char) {
 func (b *BrowserWindow) NewTab(url string) {
 	tabCounter++
 
-	webView := C.create_custom_webview()	// window for view web
-	C.apply_webview_dark_mode((*C.WebKitWebView)(unsafe.Pointer(webView)))	// enabling dark scheme
+	webView := C.create_custom_webview()                                   // window for view web
+	C.apply_webview_dark_mode((*C.WebKitWebView)(unsafe.Pointer(webView))) // enabling dark scheme
 
-	cSignalFailed := C.CString("load-failed")		// if web can't load
+	cSignalFailed := C.CString("load-failed") // if web can't load
 	defer C.free(unsafe.Pointer(cSignalFailed))
 	C.g_signal_connect_data(
 		C.gpointer(webView),
@@ -226,18 +226,18 @@ func (b *BrowserWindow) NewTab(url string) {
 		nil, nil, 0,
 	)
 
-	cSignalChanged := C.CString("load-changed")		// if web loaded/changed
+	cSignalChanged := C.CString("load-changed") // if web loaded/changed
 	defer C.free(unsafe.Pointer(cSignalChanged))
-	C.g_signal_connect_data(	// connect w/ C-world
+	C.g_signal_connect_data( // connect w/ C-world
 		C.gpointer(webView),
 		(*C.gchar)(unsafe.Pointer(cSignalChanged)),
 		C.GCallback(C.on_load_changed),
 		nil, nil, 0,
 	)
 
-	cSignalCreate := C.CString("create")		// if web need to open new tab
+	cSignalCreate := C.CString("create") // if web need to open new tab
 	defer C.free(unsafe.Pointer(cSignalCreate))
-	C.g_signal_connect_data(	// connect w/ C-world
+	C.g_signal_connect_data( // connect w/ C-world
 		C.gpointer(webView),
 		(*C.gchar)(unsafe.Pointer(cSignalCreate)),
 		C.GCallback(C.on_create_webview),
@@ -253,7 +253,7 @@ func (b *BrowserWindow) NewTab(url string) {
 		nil, nil, 0,
 	)
 
-	cSignalProgress := C.CString("notify::estimated-load-progress")		// editing status of loading page in infoLabel
+	cSignalProgress := C.CString("notify::estimated-load-progress") // editing status of loading page in infoLabel
 	defer C.free(unsafe.Pointer(cSignalProgress))
 	C.g_signal_connect_data(
 		C.gpointer(webView),
@@ -263,11 +263,11 @@ func (b *BrowserWindow) NewTab(url string) {
 	)
 
 	tab := &BrowserTab{
-		id:			tabCounter,
-		webView:	webView,
-		title:		"loading...",
-		uri:		url,
-		state:		TabLoading,
+		id:      tabCounter,
+		webView: webView,
+		title:   "loading...",
+		uri:     url,
+		state:   TabLoading,
 	}
 
 	b.tabs = append(b.tabs, tab)
@@ -415,7 +415,7 @@ func (b *BrowserWindow) renderBar(targetWidget *C.GtkWidget, items []BarItem, mi
 
 		formatted := fmt.Sprintf("%s %s%s", it.Prefix, displayTitle, it.Suffix)
 		if len(formatted) < slotWidth {
-			formatted += strings.Repeat(" ", slotWidth - len(formatted))
+			formatted += strings.Repeat(" ", slotWidth-len(formatted))
 		}
 		barText += formatted
 	}
@@ -484,7 +484,7 @@ func TriggerUpdateTabBar() {
 	}
 }
 
-//func for set webGL value
+// func for set webGL value
 func (b *BrowserWindow) SetWebGL(flag bool) {
 	if b == nil {
 		return
@@ -510,7 +510,6 @@ func (b *BrowserWindow) Show() {
 	C.app_run()
 }
 
-
 // func for reload sites
 func markdownPathFromURI(uri string) (string, bool) {
 	if !strings.HasPrefix(uri, "file://") {
@@ -524,7 +523,7 @@ func markdownPathFromURI(uri string) (string, bool) {
 	return "", false
 }
 
-func (b *BrowserWindow) Reload() {		// like soft reload (use saved data from cache if it wasn't changed)
+func (b *BrowserWindow) Reload() { // like soft reload (use saved data from cache if it wasn't changed)
 	if path, ok := markdownPathFromURI(b.CurrentUri()); ok {
 		if b.loadMarkdownFile(path) {
 			return
@@ -533,7 +532,7 @@ func (b *BrowserWindow) Reload() {		// like soft reload (use saved data from cac
 	C.webkit_web_view_reload(b.ActiveWebView())
 }
 
-func (b *BrowserWindow) ReloadBypassCache() {	// like hard reload (full reload site)
+func (b *BrowserWindow) ReloadBypassCache() { // like hard reload (full reload site)
 	if path, ok := markdownPathFromURI(b.CurrentUri()); ok {
 		if b.loadMarkdownFile(path) {
 			return
@@ -557,7 +556,6 @@ func (b *BrowserWindow) ReloadTabBypassCache(index int) {
 func (b *BrowserWindow) StopLoading() {
 	C.webkit_web_view_stop_loading(b.ActiveWebView())
 }
-
 
 // func(-s) to scrolling
 func (b *BrowserWindow) Scroll(deltaX, deltaY int) {
@@ -611,37 +609,35 @@ func (b *BrowserWindow) Scroll(deltaX, deltaY int) {
 	jsScript := C.CString(jsCode)
 	defer C.free(unsafe.Pointer(jsScript))
 
-	C.run_js(b.ActiveWebView(),	jsScript)
+	C.run_js(b.ActiveWebView(), jsScript)
 }
 
 func (b *BrowserWindow) ScrollToTop() {
 	jsScript := C.CString("window.scrollTo(0, 0)")
 	defer C.free(unsafe.Pointer(jsScript))
-	C.run_js(b.ActiveWebView(),	jsScript)
+	C.run_js(b.ActiveWebView(), jsScript)
 }
 
 func (b *BrowserWindow) ScrollToBottom() {
 	jsScript := C.CString("window.scrollTo(0, document.body.scrollHeight)")
 	defer C.free(unsafe.Pointer(jsScript))
-	C.run_js(b.ActiveWebView(),	jsScript)
+	C.run_js(b.ActiveWebView(), jsScript)
 }
-
 
 // funcs to change zoom
 func (b *BrowserWindow) ZoomIn() {
 	zoomLevel := C.webkit_web_view_get_zoom_level(b.ActiveWebView())
-	C.webkit_web_view_set_zoom_level(b.ActiveWebView(), zoomLevel + 0.25)
+	C.webkit_web_view_set_zoom_level(b.ActiveWebView(), zoomLevel+0.25)
 }
 
 func (b *BrowserWindow) ZoomOut() {
 	zoomLevel := C.webkit_web_view_get_zoom_level(b.ActiveWebView())
-	C.webkit_web_view_set_zoom_level(b.ActiveWebView(), zoomLevel - 0.25)
+	C.webkit_web_view_set_zoom_level(b.ActiveWebView(), zoomLevel-0.25)
 }
 
 func (b *BrowserWindow) ResetZoom() {
 	C.webkit_web_view_set_zoom_level(b.ActiveWebView(), 1)
 }
-
 
 // func for modify statusLabel by normal/insert/command/visual
 func (b *BrowserWindow) SetStatus(text string) {
@@ -650,14 +646,13 @@ func (b *BrowserWindow) SetStatus(text string) {
 	C.gtk_label_set_text((*C.GtkLabel)(unsafe.Pointer(b.statusLabel)), cText)
 }
 
-
 // funcs for ModeCommand by cmdEntry
 func (b *BrowserWindow) OpenCommand(prefix string) {
 	cPrefix := C.CString(prefix)
 	defer C.free(unsafe.Pointer(cPrefix))
 
 	// setting cmdEntry
-	C.gtk_widget_set_visible(b.cmdEntry, C.TRUE)	// make possible to see cmdEntry
+	C.gtk_widget_set_visible(b.cmdEntry, C.TRUE) // make possible to see cmdEntry
 	C.gtk_editable_set_text((*C.GtkEditable)(unsafe.Pointer(b.cmdEntry)), cPrefix)
 	C.gtk_widget_grab_focus(b.cmdEntry)
 	C.gtk_editable_set_position(
@@ -818,31 +813,31 @@ func (b *BrowserWindow) ViewSource() {
 func (b *BrowserWindow) RunJS(script string) {
 	cScript := C.CString(script)
 	defer C.free(unsafe.Pointer(cScript))
-	C.run_js(b.ActiveWebView(),	cScript)
-	}
+	C.run_js(b.ActiveWebView(), cScript)
+}
 
-	var appWindow *BrowserWindow	// global pointer for changes in window & ui
+var appWindow *BrowserWindow // global pointer for changes in window & ui
 
-	func NewWindow(url, dataDir, cacheDir string, ephemeral bool) *BrowserWindow {
-		slog.Info("starting creating window...")
+func NewWindow(url, dataDir, cacheDir string, ephemeral bool) *BrowserWindow {
+	slog.Info("starting creating window...")
 
-		// main window GTK
-		C.app_init()	// initializing GTK
-		C.enable_dark_theme() 	// setting dark theme
+	// main window GTK
+	C.app_init()          // initializing GTK
+	C.enable_dark_theme() // setting dark theme
 
-		window := C.gtk_window_new()	// creating window
-		C.gtk_window_set_default_size((*C.GtkWindow)(unsafe.Pointer(window)), 1280, 720)
+	window := C.gtk_window_new() // creating window
+	C.gtk_window_set_default_size((*C.GtkWindow)(unsafe.Pointer(window)), 1280, 720)
 
-		notebook := (*C.GtkNotebook)(unsafe.Pointer(C.gtk_notebook_new()))	// creating list of tabs
-		C.gtk_notebook_set_show_tabs(notebook, C.FALSE)
-		C.gtk_notebook_set_show_border(notebook, C.FALSE)
+	notebook := (*C.GtkNotebook)(unsafe.Pointer(C.gtk_notebook_new())) // creating list of tabs
+	C.gtk_notebook_set_show_tabs(notebook, C.FALSE)
+	C.gtk_notebook_set_show_border(notebook, C.FALSE)
 
-		cEmptyBar := C.CString("")
-		defer C.free(unsafe.Pointer(cEmptyBar))
-		tabBarLabel := C.gtk_label_new(cEmptyBar)
-		C.gtk_widget_set_halign((*C.GtkWidget)(unsafe.Pointer(tabBarLabel)), C.GTK_ALIGN_START)
-		C.gtk_label_set_ellipsize((*C.GtkLabel)(unsafe.Pointer(tabBarLabel)), C.PANGO_ELLIPSIZE_END)
-		C.gtk_widget_set_size_request((*C.GtkWidget)(unsafe.Pointer(tabBarLabel)), 10, -1)
+	cEmptyBar := C.CString("")
+	defer C.free(unsafe.Pointer(cEmptyBar))
+	tabBarLabel := C.gtk_label_new(cEmptyBar)
+	C.gtk_widget_set_halign((*C.GtkWidget)(unsafe.Pointer(tabBarLabel)), C.GTK_ALIGN_START)
+	C.gtk_label_set_ellipsize((*C.GtkLabel)(unsafe.Pointer(tabBarLabel)), C.PANGO_ELLIPSIZE_END)
+	C.gtk_widget_set_size_request((*C.GtkWidget)(unsafe.Pointer(tabBarLabel)), 10, -1)
 
 	cEmptyDl := C.CString("")
 	defer C.free(unsafe.Pointer(cEmptyDl))
@@ -853,7 +848,7 @@ func (b *BrowserWindow) RunJS(script string) {
 
 	C.setup_window(window)
 
-	cTitle := C.CString("wimgo browser")	// title of window
+	cTitle := C.CString("wimgo browser") // title of window
 	defer C.free(unsafe.Pointer(cTitle))
 	C.gtk_window_set_title((*C.GtkWindow)(unsafe.Pointer(window)), cTitle)
 
@@ -875,13 +870,13 @@ func (b *BrowserWindow) RunJS(script string) {
 	C.gtk_widget_set_halign((*C.GtkWidget)(unsafe.Pointer(statusLabel)), C.GTK_ALIGN_START)
 
 	cmdEntry := C.gtk_entry_new()
-	C.gtk_widget_set_visible(cmdEntry, C.FALSE)		// hide cmdEntry
-	C.gtk_entry_set_has_frame(		// edit cmdEntry's frame
+	C.gtk_widget_set_visible(cmdEntry, C.FALSE) // hide cmdEntry
+	C.gtk_entry_set_has_frame(                  // edit cmdEntry's frame
 		(*C.GtkEntry)(unsafe.Pointer(cmdEntry)),
 		0,
 	)
 
-	cSignalActivate := C.CString("activate")	// handler cmdEntry for entering commands
+	cSignalActivate := C.CString("activate") // handler cmdEntry for entering commands
 	defer C.free(unsafe.Pointer(cSignalActivate))
 	C.g_signal_connect_data(
 		C.gpointer(cmdEntry),
@@ -901,7 +896,7 @@ func (b *BrowserWindow) RunJS(script string) {
 		(*C.GtkLabel)(unsafe.Pointer(infoLabel)),
 		65,
 	)
-	C.gtk_label_set_single_line_mode(	// single mode for label
+	C.gtk_label_set_single_line_mode( // single mode for label
 		(*C.GtkLabel)(unsafe.Pointer(infoLabel)),
 		C.TRUE,
 	)
@@ -942,6 +937,13 @@ func (b *BrowserWindow) RunJS(script string) {
 			box-shadow: none;
 			padding: 0;
 			margin: 0;
+		#bottom-bar entry,
+		#bottom-bar entry:focus,
+		#bottom-bar entry:focus-within {
+			outline: none;
+			outline-width: 0;
+			border: none;
+			box-shadow: none;
 		}
 	`
 	cCSSData := C.CString(cssData)
@@ -958,10 +960,9 @@ func (b *BrowserWindow) RunJS(script string) {
 	)
 	C.g_object_unref(C.gpointer(cssProvider))
 
-
 	// packing
-	mainbox := C.gtk_box_new(C.GTK_ORIENTATION_VERTICAL, 0)		// main box
-	bottombox := C.gtk_box_new(C.GTK_ORIENTATION_HORIZONTAL, 6)		// bottom box w/ status,url,
+	mainbox := C.gtk_box_new(C.GTK_ORIENTATION_VERTICAL, 0)     // main box
+	bottombox := C.gtk_box_new(C.GTK_ORIENTATION_HORIZONTAL, 6) // bottom box w/ status,url,
 	cBottomBarID := C.CString("bottom-bar")
 	defer C.free(unsafe.Pointer(cBottomBarID))
 	C.gtk_widget_set_name(
@@ -969,7 +970,7 @@ func (b *BrowserWindow) RunJS(script string) {
 		cBottomBarID,
 	)
 
-	C.gtk_window_set_child((*C.GtkWindow)(unsafe.Pointer(window)), mainbox)		// packing mainbox to window
+	C.gtk_window_set_child((*C.GtkWindow)(unsafe.Pointer(window)), mainbox) // packing mainbox to window
 
 	mb := (*C.GtkBox)(unsafe.Pointer(mainbox))
 	bb := (*C.GtkBox)(unsafe.Pointer(bottombox))
@@ -992,15 +993,15 @@ func (b *BrowserWindow) RunJS(script string) {
 	C.gtk_box_append(bb, infoLabel)
 
 	// creating appWindow global variable & pack all
-	appWindow = &BrowserWindow{		// modify appWindow variable for return & save changes in global level
-		window: 			window,
-		notebook:			notebook,
-		tabBarLabel:		(*C.GtkWidget)(unsafe.Pointer(tabBarLabel)),
-		downloadBarLabel:	(*C.GtkWidget)(unsafe.Pointer(downloadBarLabel)),
-		statusLabel: 		(*C.GtkWidget)(unsafe.Pointer(statusLabel)),
-		cmdEntry:			(*C.GtkWidget)(unsafe.Pointer(cmdEntry)),
-		infoLabel: 			(*C.GtkWidget)(unsafe.Pointer(infoLabel)),
-		activeTab:			0,
+	appWindow = &BrowserWindow{ // modify appWindow variable for return & save changes in global level
+		window:           window,
+		notebook:         notebook,
+		tabBarLabel:      (*C.GtkWidget)(unsafe.Pointer(tabBarLabel)),
+		downloadBarLabel: (*C.GtkWidget)(unsafe.Pointer(downloadBarLabel)),
+		statusLabel:      (*C.GtkWidget)(unsafe.Pointer(statusLabel)),
+		cmdEntry:         (*C.GtkWidget)(unsafe.Pointer(cmdEntry)),
+		infoLabel:        (*C.GtkWidget)(unsafe.Pointer(infoLabel)),
+		activeTab:        0,
 	}
 	appWindow.NewTab(url)
 	appWindow.SetWebGL(appConfig.WebGL)

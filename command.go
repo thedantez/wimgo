@@ -6,19 +6,19 @@ package main
 */
 import "C"
 import (
-	"os"
-	"path/filepath"
-	"strings"
+	"fmt"
 	"log/slog"
-	"strconv"
 	"net"
 	"net/url"
-	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 )
 
 var pendingProxyURI string
 
-func HandleCmdEntry(raw string) {	// takes raw from cmdEntry from window.go & parse it
+func HandleCmdEntry(raw string) { // takes raw from cmdEntry from window.go & parse it
 	raw = strings.TrimSpace(raw)
 
 	if currentMode == ModeDownloadPath {
@@ -63,7 +63,7 @@ func HandleCmdEntry(raw string) {	// takes raw from cmdEntry from window.go & pa
 		return
 	}
 
-	if len(raw) == 0 { 		// if command not exists
+	if len(raw) == 0 { // if command not exists
 		if appWindow != nil {
 			appWindow.CloseCommand()
 			currentMode = ModeNormal
@@ -79,7 +79,7 @@ func HandleCmdEntry(raw string) {	// takes raw from cmdEntry from window.go & pa
 		}
 		if appWindow != nil {
 			appWindow.CloseCommand()
-			currentMode= ModeNormal
+			currentMode = ModeNormal
 			appWindow.SetStatus("[NORMAL] ")
 		}
 		return
@@ -92,17 +92,17 @@ func HandleCmdEntry(raw string) {	// takes raw from cmdEntry from window.go & pa
 		}
 		if appWindow != nil {
 			appWindow.CloseCommand()
-			currentMode= ModeNormal
+			currentMode = ModeNormal
 			appWindow.SetStatus("[NORMAL] ")
 		}
 		return
 	}
 
-	if strings.HasPrefix(raw, ":") {		// if command exists
+	if strings.HasPrefix(raw, ":") { // if command exists
 		cleanCmd := strings.TrimPrefix(raw, ":")
 		//split by :command & flags & parametr (what to open, for example)
-		parts := strings.Fields(cleanCmd)	// except :open -t duckduckgo.com
-		if len(parts) == 0 { //	commands not found
+		parts := strings.Fields(cleanCmd) // except :open -t duckduckgo.com
+		if len(parts) == 0 {              //	commands not found
 			return
 		}
 
@@ -125,7 +125,7 @@ func ExecuteCommand(cmd string, args []string) {
 	switch cmd {
 	case "q", "quit":
 		slog.Info("executing quit command")
-		C.app_quit() 	// soft exit
+		C.app_quit() // soft exit
 	case "o", "open":
 		if len(args) == 0 {
 			slog.Warn("open command requires a url")
@@ -207,52 +207,52 @@ func ExecuteCommand(cmd string, args []string) {
 			return
 		}
 		switch args[0] {
-			case "scrollStep", "scrollstep", "scroll_step":
-				if val, err := strconv.Atoi(args[1]); err == nil && val > 0 {
-					appConfig.ScrollStep = val
-					slog.Info("set config parameter", "param", "scrollStep", "val", val)
-				}
-			case "homePage", "homepage", "home_page":
-				appConfig.HomePage = args[1]
-				slog.Info("set config parameter", "param", "homePage", "val", args[1])
-			case "searchEngine", "searchengine", "search_engine":
-				appConfig.SearchEngine = args[1]
-				slog.Info("set config parameter", "param", "searchEngine", "val", args[1])
-			case "chordTimeout", "chordtimeout", "chord_timeout":
-				if val, err := strconv.Atoi(args[1]); err == nil && val > 0 {
-					appConfig.ChordTimeout = val
-					slog.Info("set config parameter", "param", "chordTimeout", "val", val)
-				} else {
-					slog.Warn("invalid value for chordTimeout", "arg", args[1])
-				}
-			case "webgl", "webGL", "webGl":
-				appConfig.WebGL = (args[1] == "true" || args[1] == "1" || args[1] == "on")
-				if appWindow != nil {
-					appWindow.SetWebGL(appConfig.WebGL)
-				}
-			case "proxy":
-				validProxy, err := normalizeProxy(args[1])
-				if err != nil {
-					slog.Warn("invalid proxy address", "input", args[1], "err", err)
-					return
-				}
-				if validProxy == "" {
-					applyProxyConfig("", "")
-					return
-				}
-				if len(args) >= 3 {
-					exc := strings.Join(args[2:], "")
-					applyProxyConfig(validProxy, exc)
-				} else if appWindow == nil {
-					applyProxyConfig(validProxy, "")
-				} else {
-					pendingProxyURI = validProxy
-					currentMode = ModeProxyExceptions
-					appWindow.SetStatus("[EXCEPTIONS] ")
-					appWindow.OpenCommand("localhost,127.0.0.1")
-				}
-			default:
-				slog.Info("unknown args for command set ", "value", args[0], "args", args[1])
+		case "scrollStep", "scrollstep", "scroll_step":
+			if val, err := strconv.Atoi(args[1]); err == nil && val > 0 {
+				appConfig.ScrollStep = val
+				slog.Info("set config parameter", "param", "scrollStep", "val", val)
+			}
+		case "homePage", "homepage", "home_page":
+			appConfig.HomePage = args[1]
+			slog.Info("set config parameter", "param", "homePage", "val", args[1])
+		case "searchEngine", "searchengine", "search_engine":
+			appConfig.SearchEngine = args[1]
+			slog.Info("set config parameter", "param", "searchEngine", "val", args[1])
+		case "chordTimeout", "chordtimeout", "chord_timeout":
+			if val, err := strconv.Atoi(args[1]); err == nil && val > 0 {
+				appConfig.ChordTimeout = val
+				slog.Info("set config parameter", "param", "chordTimeout", "val", val)
+			} else {
+				slog.Warn("invalid value for chordTimeout", "arg", args[1])
+			}
+		case "webgl", "webGL", "webGl":
+			appConfig.WebGL = (args[1] == "true" || args[1] == "1" || args[1] == "on")
+			if appWindow != nil {
+				appWindow.SetWebGL(appConfig.WebGL)
+			}
+		case "proxy":
+			validProxy, err := normalizeProxy(args[1])
+			if err != nil {
+				slog.Warn("invalid proxy address", "input", args[1], "err", err)
+				return
+			}
+			if validProxy == "" {
+				applyProxyConfig("", "")
+				return
+			}
+			if len(args) >= 3 {
+				exc := strings.Join(args[2:], "")
+				applyProxyConfig(validProxy, exc)
+			} else if appWindow == nil {
+				applyProxyConfig(validProxy, "")
+			} else {
+				pendingProxyURI = validProxy
+				currentMode = ModeProxyExceptions
+				appWindow.SetStatus("[EXCEPTIONS] ")
+				appWindow.OpenCommand("localhost,127.0.0.1")
+			}
+		default:
+			slog.Info("unknown args for command set ", "value", args[0], "args", args[1])
 		}
 	case "bind":
 		if len(args) < 2 {
@@ -314,10 +314,10 @@ func ParseUrl(rawURL string) string {
 	}
 
 	if strings.HasPrefix(target, "file://") ||
-	target == "~" || strings.HasPrefix(target, "~/") ||
-	strings.HasPrefix(target, "./") ||
-	strings.HasPrefix(target, "../") ||
-	(strings.HasPrefix(target, "/") && !strings.HasPrefix(target, "//") && !strings.Contains(target, " "))	{
+		target == "~" || strings.HasPrefix(target, "~/") ||
+		strings.HasPrefix(target, "./") ||
+		strings.HasPrefix(target, "../") ||
+		(strings.HasPrefix(target, "/") && !strings.HasPrefix(target, "//") && !strings.Contains(target, " ")) {
 		return normalizeFileURI(target)
 	}
 

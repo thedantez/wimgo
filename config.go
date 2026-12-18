@@ -2,68 +2,68 @@ package main
 
 import (
 	"bufio"
-	"os"
-	"sort"
-	"path/filepath"
-	"strings"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 )
 
 type Config struct {
-	HomePage 		string
-	SearchEngine	string
-	ScrollStep		int
-	ChordTimeout	int
-	ZoomStep		float64
-	WebGL			bool
-	Proxy			string
-	ProxyExceptions	string
-	KeyBindings 	map[string]string
+	HomePage        string
+	SearchEngine    string
+	ScrollStep      int
+	ChordTimeout    int
+	ZoomStep        float64
+	WebGL           bool
+	Proxy           string
+	ProxyExceptions string
+	KeyBindings     map[string]string
 }
 
-var appConfig = Config{		// default
-	HomePage: 		"https://duckduckgo.com",
-	SearchEngine:	"https://duckduckgo.com/?q=",
-	ScrollStep:		100,
-	ChordTimeout:	1200,
-	ZoomStep:		0.25,
-	WebGL:			false,
-	KeyBindings: DefaultKeyBindings(),
-	Proxy:			"",
+var appConfig = Config{ // default
+	HomePage:     "https://duckduckgo.com",
+	SearchEngine: "https://duckduckgo.com/?q=",
+	ScrollStep:   100,
+	ChordTimeout: 1200,
+	ZoomStep:     0.25,
+	WebGL:        false,
+	KeyBindings:  DefaultKeyBindings(),
+	Proxy:        "",
 }
 
-func DefaultKeyBindings() map[string]string{
-	return	map[string]string{
-		"j":	"scroll_down",
-		"k":	"scroll_up",
-		"l":	"scroll_right",
-		"h":	"scroll_left",
-		"gg":	"scroll_top",
-		"G":	"scroll_bottom",
+func DefaultKeyBindings() map[string]string {
+	return map[string]string{
+		"j":  "scroll_down",
+		"k":  "scroll_up",
+		"l":  "scroll_right",
+		"h":  "scroll_left",
+		"gg": "scroll_top",
+		"G":  "scroll_bottom",
 		//"gG":	"scroll_bottom",
-		"r":	"soft_reload",
-		"R":	"hard_reload",
-		"H":	"history_back",
-		"L":	"history_forward",
-		"J":	"tab_next",
-		"K":	"tab_prev",
-		"d":	"tab_close",
-		"f":	"hints",
-		"F":	"hints_new_tab",
-		"+":	"zoom_in",
+		"r": "soft_reload",
+		"R": "hard_reload",
+		"H": "history_back",
+		"L": "history_forward",
+		"J": "tab_next",
+		"K": "tab_prev",
+		"d": "tab_close",
+		"f": "hints",
+		"F": "hints_new_tab",
+		"+": "zoom_in",
 		//"zi":	"zoom_in",
-		"-":	"zoom_out",
+		"-": "zoom_out",
 		//"zo":	"zoom_out",
-		"=":	"reset_zoom",
+		"=": "reset_zoom",
 		//"zz":	"reset_zoom",
-		"cd":	"clear_downloads",
-		"go":	"go",
-		"gO":	"gO",
-		"n":	"search_next",
-		"N":	"search_prev",
-		"yy": 	"yank",
-		"yf":	"hints_yank",
+		"cd": "clear_downloads",
+		"go": "go",
+		"gO": "gO",
+		"n":  "search_next",
+		"N":  "search_prev",
+		"yy": "yank",
+		"yf": "hints_yank",
 	}
 }
 
@@ -146,11 +146,11 @@ set searchEngine %s
 set scrollStep %d
 set chordTimeout %d
 set webgl %t`,
-						appConfig.HomePage,
-						appConfig.SearchEngine,
-						appConfig.ScrollStep,
-						appConfig.ChordTimeout,
-						appConfig.WebGL)
+		appConfig.HomePage,
+		appConfig.SearchEngine,
+		appConfig.ScrollStep,
+		appConfig.ChordTimeout,
+		appConfig.WebGL)
 	if appConfig.Proxy != "" {
 		if appConfig.ProxyExceptions != "" {
 			content += fmt.Sprintf("\nset proxy %s %s", appConfig.Proxy, appConfig.ProxyExceptions)

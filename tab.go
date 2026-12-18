@@ -15,10 +15,10 @@ const (
 )
 
 type BrowserTab struct {
-	id			int
-	webView 	*C.WebKitWebView
-	title		string
-	uri			string
-	state		TabState
-	progress	int
+	id       int
+	webView  *C.WebKitWebView
+	title    string
+	uri      string
+	state    TabState
+	progress int
 }

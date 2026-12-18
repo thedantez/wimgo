@@ -3,25 +3,25 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"html"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
-	"html"
 )
 
 type HistoryEntry struct {
-	Timestamp	time.Time
-	URL			string
-	Title		string
+	Timestamp time.Time
+	URL       string
+	Title     string
 }
 
 type HistoryManager struct {
-	mu			sync.Mutex
-	filePath	string
-	lastURL		string
+	mu       sync.Mutex
+	filePath string
+	lastURL  string
 }
 
 var globalHistory *HistoryManager
@@ -104,8 +104,8 @@ func (h *HistoryManager) GetRecent(limit int) []HistoryEntry {
 			}
 			entries = append(entries, HistoryEntry{
 				Timestamp: t,
-				URL:	   parts[1],
-				Title:	   title,
+				URL:       parts[1],
+				Title:     title,
 			})
 		}
 	}

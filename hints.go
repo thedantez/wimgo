@@ -8,8 +8,8 @@ import "C"
 
 import (
 	_ "embed"
-	"fmt"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"unsafe"
 )
@@ -27,18 +27,18 @@ const (
 )
 
 type HintItem struct {
-	ID		int		`json:"id"`
-	X		int		`json:"x"`
-	Y		int		`json:"y"`
-	Href	string	`json:"href"`
-	IsInput	bool	`json:"isInput"`
-	Key		string	`json:"key"`
+	ID      int    `json:"id"`
+	X       int    `json:"x"`
+	Y       int    `json:"y"`
+	Href    string `json:"href"`
+	IsInput bool   `json:"isInput"`
+	Key     string `json:"key"`
 }
 
 var (
-	activeHints			[]HintItem
-	hintBuffer			string
-	currentHintAction	HintAction
+	activeHints       []HintItem
+	hintBuffer        string
+	currentHintAction HintAction
 )
 
 const hintAlphabet = "asdfghjkl"
@@ -179,7 +179,6 @@ func executeHintTarget(target HintItem, action HintAction) {
 		appWindow.SetStatus("[INSERT] ")
 	}
 }
-
 
 func ExitHints() {
 	if appWindow != nil {

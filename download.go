@@ -6,8 +6,8 @@ package main
 */
 import "C"
 import (
-	"fmt"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -26,17 +26,17 @@ const (
 )
 
 type DownloadItem struct {
-	Name 		string
-	Path		string
-	Progress	int
-	State		DownloadState
+	Name     string
+	Path     string
+	Progress int
+	State    DownloadState
 }
 
 var (
-	pendingDownloadURL		string
-	pendingDownloadPath		string
-	dlMu					sync.Mutex
-	downloads 				[]*DownloadItem
+	pendingDownloadURL  string
+	pendingDownloadPath string
+	dlMu                sync.Mutex
+	downloads           []*DownloadItem
 )
 
 //export HandleDownloadRequest
@@ -56,7 +56,7 @@ func HandleDownloadRequest(cURL, cFilename *C.char) {
 		} else {
 			parts := strings.Split(strings.Split(rawURL, "?")[0], "/")
 			if len(parts) > 0 {
-				suggestedName = parts[len(parts) - 1]
+				suggestedName = parts[len(parts)-1]
 			}
 			if suggestedName == "" {
 				suggestedName = "downloaded_file"
@@ -125,10 +125,10 @@ func startDownload() {
 	}
 
 	item := &DownloadItem{
-		Name:		filepath.Base(dest),
-		Path:		dest,
-		Progress:	0,
-		State:		DlDownloading,
+		Name:     filepath.Base(dest),
+		Path:     dest,
+		Progress: 0,
+		State:    DlDownloading,
 	}
 
 	dlMu.Lock()

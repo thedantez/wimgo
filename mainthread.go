@@ -10,14 +10,14 @@ import (
 )
 
 var (
-	uiMu	sync.Mutex
-	uiQueue	[]func()
+	uiMu    sync.Mutex
+	uiQueue []func()
 )
 
 func runOnUI(f func()) {
 	uiMu.Lock()
 	uiQueue = append(uiQueue, f)
-	needWake := len(uiQueue) == 1	// queue was empty => nobody scheduled a drain yet
+	needWake := len(uiQueue) == 1 // queue was empty => nobody scheduled a drain yet
 	uiMu.Unlock()
 	if needWake {
 		C.schedule_ui_queue()

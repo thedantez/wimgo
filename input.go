@@ -5,13 +5,13 @@ package main
 */
 import "C"
 import (
-	"time"
-	"strconv"
 	"log/slog"
+	"strconv"
+	"time"
 )
 
 var (
-	keyBuffer 	string
+	keyBuffer   string
 	chordTimer  *time.Timer
 	statusDirty bool
 )
@@ -47,12 +47,12 @@ func processNormalChord(buf string) (done bool, pending bool) {
 	//slog.Info("PRESSED", "buf", buf)	// log for checking buffer
 	count, cmd := splitCountAndCmd(buf)
 
-	if cmd == "" || cmd == "g" || cmd == "z" || cmd == "c" || cmd == "y" {	// waiting
+	if cmd == "" || cmd == "g" || cmd == "z" || cmd == "c" || cmd == "y" { // waiting
 		return false, true
 	}
 
 	action, exists := appConfig.KeyBindings[cmd]
-	if buf[0] == 'g' && buf[len(buf) - 1] >= '0' && buf[len(buf) - 1] <= '9' && appWindow != nil {
+	if buf[0] == 'g' && buf[len(buf)-1] >= '0' && buf[len(buf)-1] <= '9' && appWindow != nil {
 		count, err := strconv.Atoi(buf[1:])
 		if err == nil && count <= len(appWindow.tabs) {
 			appWindow.SwitchTab(count - 1)
@@ -91,7 +91,7 @@ func processNormalChord(buf string) (done bool, pending bool) {
 					appWindow.ReloadTab(i)
 				}
 			} else {
-				appWindow.ReloadTab(count -1)
+				appWindow.ReloadTab(count - 1)
 			}
 		} else {
 			appWindow.Reload()
@@ -104,7 +104,7 @@ func processNormalChord(buf string) (done bool, pending bool) {
 					appWindow.ReloadTabBypassCache(i)
 				}
 			} else {
-				appWindow.ReloadTabBypassCache(count -1)
+				appWindow.ReloadTabBypassCache(count - 1)
 			}
 		} else {
 			appWindow.ReloadBypassCache()
@@ -156,54 +156,54 @@ func processNormalChord(buf string) (done bool, pending bool) {
 //export HandleKeyPress
 func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 	switch currentMode { // call to mode.go
-		case 0:		// ModeNormal
-		if keyval >= 0xffe1 && keyval <= 0xffee {	// ignore SHIFT_*, Contrlo_*
+	case 0: // ModeNormal
+		if keyval >= 0xffe1 && keyval <= 0xffee { // ignore SHIFT_*, Contrlo_*
 			return C.FALSE
 		}
-		if	keyval == 0xff1b {	// esc
+		if keyval == 0xff1b { // esc
 			resetKeyBuffer()
 			appWindow.ClearSearch()
 			return C.FALSE
 		}
 		if keyBuffer == "" {
 			switch keyval {
-				case 105:	// i
-					currentMode = ModeInsert
-					appWindow.SetStatus("[INSERT] ")
-					return C.TRUE
-				case 118:	// v
-					currentMode = ModeVisible
-					appWindow.SetStatus("[VISIBLE] ")
-					return C.TRUE
-				case 111:	// o
-					currentMode = ModeCommand
-					appWindow.OpenCommand(":open ")
-					appWindow.SetStatus("[COMMAND] ")
-					return C.TRUE
-				case 79:	// O
-					currentMode = ModeCommand
-					appWindow.OpenCommand(":open -t ")
-					appWindow.SetStatus("[COMMAND] ")
-					return C.TRUE
-				case 59:	// ; (if u wanna use : then u should change 59->58)
-					currentMode = ModeCommand
-					appWindow.OpenCommand(":")
-					appWindow.SetStatus("[COMMAND] ")
-					return C.TRUE
-				case 120: 	// x
-					currentMode = ModePassthrough
-					appWindow.SetStatus("[PASSTHROUGH]")
-					return C.TRUE
-				case 47:	// /
-					currentMode = ModeCommand
-					appWindow.OpenCommand("/")
-					appWindow.SetStatus("[SEARCH] ")
-					return C.TRUE
-				case 63:	// ?
-					currentMode = ModeCommand
-					appWindow.OpenCommand("?")
-					appWindow.SetStatus("[SEARCH] ")
-					return C.TRUE
+			case 105: // i
+				currentMode = ModeInsert
+				appWindow.SetStatus("[INSERT] ")
+				return C.TRUE
+			case 118: // v
+				currentMode = ModeVisible
+				appWindow.SetStatus("[VISIBLE] ")
+				return C.TRUE
+			case 111: // o
+				currentMode = ModeCommand
+				appWindow.OpenCommand(":open ")
+				appWindow.SetStatus("[COMMAND] ")
+				return C.TRUE
+			case 79: // O
+				currentMode = ModeCommand
+				appWindow.OpenCommand(":open -t ")
+				appWindow.SetStatus("[COMMAND] ")
+				return C.TRUE
+			case 59: // ; (if u wanna use : then u should change 59->58)
+				currentMode = ModeCommand
+				appWindow.OpenCommand(":")
+				appWindow.SetStatus("[COMMAND] ")
+				return C.TRUE
+			case 120: // x
+				currentMode = ModePassthrough
+				appWindow.SetStatus("[PASSTHROUGH]")
+				return C.TRUE
+			case 47: // /
+				currentMode = ModeCommand
+				appWindow.OpenCommand("/")
+				appWindow.SetStatus("[SEARCH] ")
+				return C.TRUE
+			case 63: // ?
+				currentMode = ModeCommand
+				appWindow.OpenCommand("?")
+				appWindow.SetStatus("[SEARCH] ")
+				return C.TRUE
 			}
 			resetKeyBuffer()
 		}
@@ -220,7 +220,7 @@ func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 				statusDirty = true
 				appWindow.SetStatus("[NORMAL] " + keyBuffer + " ")
 				var t *time.Timer
-				t = time.AfterFunc(time.Duration(appConfig.ChordTimeout) * time.Millisecond, func() {
+				t = time.AfterFunc(time.Duration(appConfig.ChordTimeout)*time.Millisecond, func() {
 					runOnUI(func() {
 						if chordTimer == t {
 							resetKeyBuffer()
@@ -231,8 +231,8 @@ func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 			}
 		}
 		return C.TRUE
-	case 4:		// ModeHints
-		if keyval == 0xff1b {		// escape
+	case 4: // ModeHints
+		if keyval == 0xff1b { // escape
 			ExitHints()
 		}
 		if keyval == 105 {
@@ -246,15 +246,15 @@ func HandleKeyPress(keyval C.guint, state C.guint) C.gboolean {
 			return C.TRUE
 		}
 		return C.TRUE
-	case 9:		// ModePassthrough
-		if keyval == 65307 && state&C.guint(C.GDK_SHIFT_MASK) != 0 {	// escape + shift
+	case 9: // ModePassthrough
+		if keyval == 65307 && state&C.guint(C.GDK_SHIFT_MASK) != 0 { // escape + shift
 			currentMode = ModeNormal
 			appWindow.SetStatus("[NORMAL] ")
 			return C.TRUE
 		}
 		return C.FALSE
-	default:	// ModeInsert/ModeVisible/ModeCommand
-		if keyval == 0xff1b {		// escape
+	default: // ModeInsert/ModeVisible/ModeCommand
+		if keyval == 0xff1b { // escape
 			if currentMode == ModeCommand {
 				appWindow.CloseCommand()
 			}

@@ -7,8 +7,8 @@ package main
 */
 import "C"
 import (
-	"log/slog"
 	"flag"
+	"log/slog"
 	"os"
 	"path/filepath"
 )
@@ -43,7 +43,7 @@ func main() {
 	if startURL == "" {
 		startURL = appConfig.HomePage
 	}
-	win :=	NewWindow(startURL, dataDir, cacheDir, *noCookies)
+	win := NewWindow(startURL, dataDir, cacheDir, *noCookies)
 	win.Show()
 
 	slog.Info("window opened, entering into main cycle GTK events")
